@@ -351,9 +351,10 @@ def classify_cases(tmp):
 
     log = run("a pass is posted as success", "success", "owner-verify: stub")
     check(
-        "classify: the judge gets the dispatch's inputs and the fetched tree",
+        "classify: the judge gets the dispatch's inputs and the fetched tree, and waits for CI",
         log.exists()
-        and f"--repo o/r --pr 7 --head {head} --base {base} --tree" in log.read_text(),
+        and f"--repo o/r --pr 7 --head {head} --base {base} --tree" in log.read_text()
+        and "--wait 900" in log.read_text(),
         log.read_text() if log.exists() else "",
     )
     run("a refusal is posted as failure", "failure", "stub", JUDGE_RC="1")

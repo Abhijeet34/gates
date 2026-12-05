@@ -317,7 +317,10 @@ The judge reads it from the Actions runs and jobs API, not from the check run na
 - the newest run at the head with event `pull_request` of the workflow at the path `ci` names, which the base must hold, has a job `checks` in its latest attempt that concluded `success`;
 - every check run named `checks` on the head, from any app and of any conclusion, is the check run of a `checks` job of a `pull_request` or `pull_request_review` run of that workflow at the head.
 
-A head with no such run, a `checks` job not yet ended or not green, or any other check run named `checks` is refused; the first says it is judged again once the job ends.
+A head with no such run, a `checks` job not yet ended or not green, or any other check run named `checks` is refused.
+The stub dispatches on a push or a review, which often comes before CI ends, and nothing dispatches it again when CI does; on 2026-12-05 an approval two minutes into CI was refused with "has no job named checks", because a `checks` job that needs every other job is not listed until they end.
+So with `--wait SECONDS` (at most 1200; `classify.sh` passes 900 and its job allows 20 minutes) the judge re-reads the runs every 20 seconds until the newest `pull_request` run has ended, and refuses one still going when the wait runs out, saying the next push or review judges it again.
+The wait changes when the judge reads, never what it requires.
 
 The privilege reader compares a workflow's base and head copies from `DIR`, by lines and never as parsed YAML, so it fails closed.
 It holds the edit when:
@@ -329,7 +332,6 @@ It holds the edit when:
 - the workflow is new, deleted, renamed, a link, not UTF-8 or not `.yml` or `.yaml`.
 
 It does not judge what a step runs: a changed action pin, script or job passes here, and `run/weakening.py` beside it still refuses a relaxed condition or a moving ref.
-So the verifier must be dispatched after CI ends, which is the stub's to arrange.
 
 The owner's approval at the head passes every row: it is the owner's latest approving, changes-requested or dismissed review, matched by numeric id, being `APPROVED` on the head commit, on any pull request at that head into the default branch.
 So the verdict belongs to the commit, which is what GitHub attaches a check run to, and a second pull request at a green commit inherits a verdict that is true of it.
@@ -339,6 +341,7 @@ It refuses a pull request into any branch but the default, and a run whose head 
 It cannot decide when an input is not digits or 40 hex, a list holds an unknown key, a path twice, a glob, `..` or a non-ASCII byte, `maintainer` omits either list file, `ci` is not a literal file path or the base does not hold it, `CODEOWNERS` has a line other than `/<path> @<owner>` or differs from `maintainer`, either file is a link or over 1 MB, the file list or a runs, jobs or check-runs list is shorter than its total, or any read fails.
 
 `.ci/test-owner-verify.py` serves each case through a stub `gh` against fixture git trees, one per row above and per refusal, including six CODEOWNERS disguises and a duplicated list, recorded 2026-11-12, and 18 CI cases: a forged `checks` with no run, one beside a green run, a run of another path, another event or another head, a failed, running or missing `checks` job, re-runs and two runs.
+Three more, added 2026-12-05, cover `--wait`: a run still going that ends within it, one that does not, and a wait out of bounds.
 Its workflow cases, added 2026-11-13, are twelve edits that change no trigger, permission or credential and pass, each held before the reader, and 22 that stay held, among them a trigger added, a write scope, a secret, an environment, a non-hosted runner and each unread form above.
 `.ci/gate-registry.toml` proves the rows `owner-verify`, `owner-verify-ci` and `owner-verify-workflow`.
 

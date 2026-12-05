@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The verifier's judge: whether a head may merge into the default branch, by the base's tier list.
 
-Usage: owner-verify.py --repo OWNER/NAME --pr N --head SHA --base SHA --tree DIR [--review FILE] [--train FILE]
+Usage: owner-verify.py --repo OWNER/NAME --pr N --head SHA --base SHA --tree DIR [--review FILE] [--train FILE] [--wait SECONDS]
 
 Reads the pull request, its files, the base's `.github/owner-verify.toml` and
 `.github/CODEOWNERS`, the owner's reviews, and the head's workflow runs, their
@@ -30,7 +30,10 @@ must hold) has, in its latest attempt, a job `checks` that concluded success;
 and every check run named `checks` on the head, from any app, is the check run
 of a `checks` job of a pull_request or pull_request_review run of that
 workflow at the head. Anyone with a write token can post a check run named
-`checks`, so its name and app prove nothing.
+`checks`, so its name and app prove nothing. A push or a review can dispatch the
+judge while that run is still going, and nothing dispatches it again when the run
+ends, so with --wait SECONDS it re-reads the runs until the newest one has ended
+or SECONDS (at most 1200) have passed; a run not ended by then is refused.
 
 The owner's approval at the head passes every route: it counts when the
 owner's latest approving, changes-requested or dismissed review on some pull
@@ -58,6 +61,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import tomllib
 from collections import Counter
 from pathlib import Path
@@ -75,6 +79,9 @@ SELF_OWNED = (TIERS, OWNERS)
 # A COMMENTED review leaves GitHub's approval state as it was.
 DECIDING = {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
 SHA = re.compile(r"^[0-9a-f]{40}$")
+# How often a CI run still going is read again, and the longest --wait taken.
+POLL = 20
+MAX_WAIT = 1200
 # No glob, no space, no byte a look-alike could hide in: a listed path is literal.
 PATH = re.compile(r"^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*/?$")
 
@@ -277,16 +284,28 @@ def check_run_id(job):
     return int(tail)
 
 
-def ci_ran(repo, head, base, path):
+def ci_ran(repo, head, base, path, wait=0):
     """(notes, failures): whether the base's CI ran at head, and is all that is named checks there."""
     blob(repo, path, base)
-    runs = [
-        r
-        for r in listed(
-            f"repos/{repo}/actions/runs?head_sha={head}&per_page=100", "workflow_runs"
+    deadline = time.monotonic() + wait
+    while True:
+        runs = [
+            r
+            for r in listed(
+                f"repos/{repo}/actions/runs?head_sha={head}&per_page=100",
+                "workflow_runs",
+            )
+            if r["head_sha"] == head and r["path"] == path and r["event"] in CI_EVENTS
+        ]
+        newest = max(
+            (r for r in runs if r["event"] == "pull_request"),
+            key=lambda r: r["id"],
+            default=None,
         )
-        if r["head_sha"] == head and r["path"] == path and r["event"] in CI_EVENTS
-    ]
+        left = deadline - time.monotonic()
+        if newest is None or newest["status"] == "completed" or left <= 0:
+            break
+        time.sleep(min(POLL, left))
     jobs = {
         r["id"]: listed(
             f"repos/{repo}/actions/runs/{r['id']}/jobs?filter=all&per_page=100", "jobs"
@@ -305,7 +324,13 @@ def ci_ran(repo, head, base, path):
             for j in jobs[run["id"]]
             if j["name"] == CI_JOB and j["run_attempt"] == run["run_attempt"]
         ]
-        if len(mine) != 1:
+        # A run's `checks` job needs every other job, so it is listed only once they end.
+        if run["status"] != "completed":
+            failures.append(
+                f"ci: {which} is {run['status']} after waiting {wait}s;"
+                " the next push or review judges it again"
+            )
+        elif len(mine) != 1:
             many = f"{len(mine)} jobs" if mine else "no job"
             failures.append(f"ci: {which} has {many} named {CI_JOB}")
         elif mine[0]["status"] != "completed":
@@ -707,7 +732,7 @@ def decide(args):
         raise
     owner, tiers = load_tiers(raw)
     check_owners(blob(repo, OWNERS, base), owner, tiers["maintainer"])
-    ci_notes, ci_failures = ci_ran(repo, head, base, tiers["ci"])
+    ci_notes, ci_failures = ci_ran(repo, head, base, tiers["ci"], args.wait)
     if args.train:
         ci_notes += tree_shadow(args, repo, default, tiers["ci"])
     files = api(f"repos/{repo}/pulls/{args.pr}/files")
@@ -802,7 +827,14 @@ def main():
     ap.add_argument("--tree", required=True)
     ap.add_argument("--review")
     ap.add_argument("--train")
+    ap.add_argument("--wait", type=int, default=0)
     args = ap.parse_args()
+    if not 0 <= args.wait <= MAX_WAIT:
+        print(
+            f"owner-verify: could not decide: --wait must be 0 to {MAX_WAIT} seconds",
+            file=sys.stderr,
+        )
+        return 2
     if (
         not args.pr.isdigit()
         or not SHA.match(args.head)

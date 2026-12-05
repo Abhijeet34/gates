@@ -51,8 +51,11 @@ seats: the review job's verdict is not base64, so the judge is given none"
 fi
 
 rc=0
+# The stub dispatches on a push or a review, often before the head's CI ends, and
+# nothing dispatches again when it does; CI's longest of 100 runs took 578 s
+# (measured 2026-12-05), and the job's timeout leaves the judge room after the wait.
 out=$(python3 "$here/gates/run/owner-verify.py" --repo "$GITHUB_REPOSITORY" --pr "$PR" \
-    --head "$HEAD_SHA" --base "$BASE_SHA" --tree "$tree" "${review[@]}" 2>&1) || rc=$?
+    --head "$HEAD_SHA" --base "$BASE_SHA" --tree "$tree" --wait 900 "${review[@]}" 2>&1) || rc=$?
 [ -z "$seats" ] || out="$out
 $seats"
 case $rc in
