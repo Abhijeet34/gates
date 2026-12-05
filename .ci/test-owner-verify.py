@@ -36,7 +36,8 @@ GIT_ENV = {
 }
 
 # Serves `gh api --paginate <path>` from <GH_STUB>/<path with / as __>, printed
-# as written, so a case can hand it two pages back to back.
+# as written, so a case can hand it two pages back to back. A page with a
+# `.then` beside it is served once, and the `.then` answers every later read.
 STUB = """#!/usr/bin/env python3
 import os, sys
 from pathlib import Path
@@ -44,6 +45,9 @@ page = Path(os.environ["GH_STUB"]) / sys.argv[-1].replace("/", "__")
 if not page.is_file():
     sys.exit("gh: Not Found (HTTP 404)")
 text = page.read_text()
+later = page.with_name(page.name + ".then")
+if later.is_file():
+    os.replace(later, page)
 if text.startswith("ERR:"):
     sys.exit(text[4:])
 sys.stdout.write(text)
@@ -66,14 +70,14 @@ CI = ".github/workflows/ci.yml"
 ACTIONS = {"id": 15368, "slug": "github-actions"}
 
 
-def ci_run(number, event="pull_request", path=CI, attempt=1):
+def ci_run(number, event="pull_request", path=CI, attempt=1, status="completed"):
     return {
         "id": number,
         "event": event,
         "path": path,
         "head_sha": "HEAD",
         "run_attempt": attempt,
-        "status": "completed",
+        "status": status,
     }
 
 
@@ -210,6 +214,12 @@ def run(case):
                 "workflow_runs": ci["runs"],
             },
         )
+        if "runs_then" in case:
+            later = resolve(case["runs_then"], head)
+            page(
+                f"repos/{REPO}/actions/runs?head_sha={head}&per_page=100.then",
+                {"total_count": len(later), "workflow_runs": later},
+            )
         for number, jobs in ci["jobs"].items():
             page(
                 f"repos/{REPO}/actions/runs/{number}/jobs?filter=all&per_page=100",
@@ -249,6 +259,8 @@ def run(case):
                 )
             )
             argv += ["--train", str(train)]
+        if "wait" in case:
+            argv += ["--wait", str(case["wait"])]
         if "review" in case:
             verdict = tmp / "review.json"
             verdict.write_text(json.dumps(case["review"]))
@@ -956,6 +968,39 @@ def cases():
             ),
             1,
             "ci: the checks job of run 11 (attempt 1) is in_progress",
+        ),
+        (
+            # As met on 2026-12-05: the owner approved while CI ran, before its checks job existed.
+            "a run still going when an approval dispatches the judge is read again until it ends",
+            dict(
+                files=HOME,
+                reviews=approved(),
+                runs=[ci_run(11, status="in_progress")],
+                runs_then=[ci_run(11)],
+                jobs={11: [job(1100, name="shell"), job(1101)]},
+                wait=2,
+            ),
+            0,
+            "pass: Abhijeet34 approved",
+        ),
+        (
+            "a run not ended when the wait runs out refuses, saying it has not ended",
+            dict(
+                files=HOME,
+                reviews=approved(),
+                runs=[ci_run(11, status="in_progress")],
+                jobs={11: [job(1100, name="shell")]},
+                check_runs=[],
+                wait=0,
+            ),
+            1,
+            "ci: run 11 (attempt 1) is in_progress after waiting 0s",
+        ),
+        (
+            "a wait outside 0 to 1200 seconds is not judged",
+            dict(files=[{"filename": "README.md"}], wait=1201),
+            2,
+            "--wait must be 0 to 1200",
         ),
         (
             "a run with no checks job refuses",
