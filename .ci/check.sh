@@ -112,11 +112,11 @@ check_shell() {
     python3 .ci/test-owner-verify.py || rc=1
     # The verifier branch's content: its workflow's invariants, and its scripts against stub programs.
     python3 .ci/test-verifier.py || rc=1
-    # The document rules, their shadow rows under the runner, and all but the budget on this tree.
-    # The budget is not run here yet, though this tree's AGENTS.md now fits it.
+    # The document rules, their shadow rows under the runner, and every rule on this tree.
     python3 .ci/test-docs-truth.py || rc=1
     python3 run/docs-truth.py owner . || rc=1
     python3 run/docs-truth.py commands . || rc=1
+    python3 run/docs-truth.py budget . || rc=1
     python3 run/docs-truth.py emdash . || rc=1
     python3 run/docs-truth.py shape . || rc=1
     # The pull request text scan, and the guard that a run leaves no scratch behind.
