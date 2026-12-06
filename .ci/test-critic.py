@@ -263,7 +263,7 @@ def one_sided_recorded_not_held(script):
         "the real Opus critic on the one-sided timeout request",
         replay.run(script, author=SONNET, seat=OPUS), 0,
         "critic: omitted line 13: - 18 of the 24 timeouts were in one job",
-        "critic: one-sided: the recommendation leaves out 1 evidence line; recorded for the captain, does not hold",
+        "critic: one-sided: the recommendation leaves out 1 evidence line; recorded for the owner, does not hold",
     )  # fmt: skip
 
 

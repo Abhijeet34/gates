@@ -192,7 +192,7 @@ Where 7.2 no longer matches what exists:
 - No worker profile file exists: the per-task sandbox profile is code in `internal/sandbox/profile.go`, and the orchestrator's worker overlay is built inside its launcher script, which no path rule can protect without refusing every launcher edit.
 - Neither `phase` nor `flake` is a registry key, and `run/gate.py` refuses an unknown key, so no row in `.github/gates.toml` can be marked as security; every existing row is protected instead.
 - No channel allowlist, Actions permission setting as code or App manifest file exists; the App's permissions are written by `register-app.py` and subset by `roles.json` and `app-token.sh`.
-- `route.toml` marks `[repos]` captain-owned beside `[tiers]`, and moving a repository to a wider tier widens which vendors receive its source, so `[repos]` is added.
+- `route.toml` marks `[repos]` owner-owned beside `[tiers]`, and moving a repository to a wider tier widens which vendors receive its source, so `[repos]` is added.
 - `settings*.json` misses `managed-settings.json`, which outranks every other scope, and catches an editor's `.vscode/settings.json`, so the globs name Claude Code's files.
 - A workflow is read by lines, not parsed, because the gates are standard-library Python, which has no YAML parser; it therefore fails closed, and an edit to a workflow that uses an anchor or a flow mapping is refused even when no token changes; the bodies of `|` and `>` block scalars are skipped when looking for an anchor or alias, so a shell `*)` in a `run:` block is not one.
 - 7.1 says the PR text scan shares the outbound pattern set with `fac`; it is a separate set in `run/pr-text.py`, so that file is protected beside `outbound/outbound.go`.
@@ -1030,7 +1030,7 @@ Requiring a read in the same file kept 82 of the 103 and 9 of the 11, so the row
 **The impeccable rules, mapped to `~/STANDARDS.md`.**
 The sources name the linter (`npx impeccable detect --json`, "Frontend design defaults") and the seven rule families it reported over four trees (learning-loop report, 5.5); no source lists its other rules, and it is not installed here, so it was not run and no rule of it was copied.
 Each family and each line of the "Frontend design defaults" is below with the row that enforces it or the reason it has none.
-The bar is that a row fires on a literal or on arithmetic over literals and never on a judgement of taste: a rule that needs a render, a token set or the captain's eye is not a row.
+The bar is that a row fires on a literal or on arithmetic over literals and never on a judgement of taste: a rule that needs a render, a token set or the owner's eye is not a row.
 
 | Rule | STANDARDS clause | Row |
 | --- | --- | --- |
@@ -1044,7 +1044,7 @@ Left out, with why:
 
 | Rule | Why it is not a row |
 | --- | --- |
-| flat type hierarchy (12 findings in the report) | no clause in `~/STANDARDS.md`; the report says one tree sets every role at 16px possibly by design, so it needs the captain's eye |
+| flat type hierarchy (12 findings in the report) | no clause in `~/STANDARDS.md`; the report says one tree sets every role at 16px possibly by design, so it needs the owner's eye |
 | side-border accent on a rounded box (8) | stylistic, no clause |
 | `transition: width` (3) | plausible, but no clause: "Performance" bounds growth, not layout properties |
 | cramped padding (1) | the report did not judge it; "spacing comes from the design tokens" would need the repository's token set |
@@ -1511,7 +1511,7 @@ The decision rule is r4 7.3's: "any verified blocking finding blocks; a pass nee
   That adjudicator is a fresh seat given the verifier's evidence plus `## The dissent` with the verifier's reason, and its answer decides, inside the verifier pass's budget.
   With no stronger reviewer listed, the verifier's answer stands: with the default list, Sonnet's finding on Opus work is verified by Opus, and Opus's on Sonnet work escalates from Sonnet back to Opus.
 - No round of debate: in r4 7.1's sources debate lowered accuracy in all 10 group compositions tested.
-- A disagreement on a four-eyes item reaches the captain in the plan; gates has no four-eyes classifier, so this slice escalates only to the stronger model.
+- A disagreement on a four-eyes item reaches the owner in the plan; gates has no four-eyes classifier, so this slice escalates only to the stronger model.
 
 A veto prints as `review: veto: F1 by the finder on M, upheld by the verifier F1 on M2`.
 
@@ -1718,7 +1718,7 @@ No workflow calls `run/review.py` or `run/lens-eval.py`; wiring waits for the ma
 
 ## The critic lens
 
-`run/critic.py --request FILE --registry TOML --author MODEL --store DIR` sits one critic seat on a decision request or a study before it reaches the captain, and holds it when a number it rests on does not survive being worked out again.
+`run/critic.py --request FILE --registry TOML --author MODEL --store DIR` sits one critic seat on a decision request or a study before it reaches the owner, and holds it when a number it rests on does not survive being worked out again.
 It is the factory plan's row "P3a-CRIT" (r5, "The council": "The council writes the strongest counter-case and re-derives two numbers before a recommendation reaches you"; review r4 7.4 and 8.2).
 Its docstring owns the exit statuses (0 pass, 1 held, 2 could not decide); the run ends with `critic: pass|fail|error: DETAIL`.
 
@@ -1749,7 +1749,7 @@ The seat writes the arithmetic and the gate does it:
 
 One disagreeing number holds the request (`fail`), whatever else the answer holds.
 A pass needs two numbers re-derived and agreeing and one counter-case quote standing; fewer, or a seat that timed out, broke its budget, answered from another model or unreadably, is `error`, never a pass.
-Omitted evidence prints as `critic: omitted line N: QUOTE` and `critic: one-sided: ...; recorded for the captain, does not hold`, and is recorded with the counter-case: only a number beyond tolerance holds (maintainer decision).
+Omitted evidence prints as `critic: omitted line N: QUOTE` and `critic: one-sided: ...; recorded for the owner, does not hold`, and is recorded with the counter-case: only a number beyond tolerance holds (maintainer decision).
 Each number prints as `critic: number line N: stated S, re-derived D from EXPR: agrees within T` or `disagrees beyond T, holds`, or `not re-derived: WHY`.
 
 **The record.**
@@ -1777,7 +1777,7 @@ The bar per seat is r4 9.5's applied to both plants: at least 80% of the wrong n
 | `claude-opus-5-5` (Sonnet) | 6 of 6 | 6 of 6 | 0 of 18 | 1 of 12 | met |
 
 Of the five false flags, three are Sonnet quoting a contrary line that the clean twin's recommendation answers in one sentence (the security seat, the sharding study, the repository merge), and two quote an evidence line no recommendation needs to answer: Sonnet the finder model's 8 of 14 seeds caught, and Opus the cache study's zero stale restores.
-Since a one-sided flag never holds, its cost is the captain reading a counter-case the request had already answered; a false hold, which would stop a right request, did not happen on either seat.
+Since a one-sided flag never holds, its cost is the owner reading a counter-case the request had already answered; a false hold, which would stop a right request, did not happen on either seat.
 The 48 seats used 1,523 to 1,679 input and 585 to 2,065 output tokens each, inside the 60,000 and 4,000 budgets, and none took over 20 s.
 
 This is the second run.

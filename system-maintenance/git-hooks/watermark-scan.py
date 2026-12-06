@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Refuse to push an artefact carrying DETECTIVE provenance.
 
-The rule this enforces is the captain's, in ~/OPINIONS.md, "Provenance is for
+The rule this enforces is the owner's, in ~/OPINIONS.md, "Provenance is for
 readers, never for machine detection", and it covers every type of file and
 data, code included. The test is PURPOSE, not medium:
 
@@ -116,7 +116,7 @@ RULES = {
 # the metadata strip was.
 #
 # The GENERIC case - an asset carrying an AI-generated marker from a generator
-# NOT on that list - is a separate question and a captain decision, registered
+# NOT on that list - is a separate question and an owner decision, registered
 # as `provenance-gate-audit-v7-decision-generic-ai-marker-posture`. Today's
 # behaviour is clearable, which is what this gate has always done; the switch
 # below is the whole change when the answer arrives, and nothing else in this
@@ -155,7 +155,7 @@ UNSCANNABLE = frozenset(
 # a replacement EXISTS, and when the artefact is precisely the thing wanted - a
 # generated image or video that is the work - it is a refusal wearing a remedy's
 # clothes, and it takes a decision that belongs to the author and makes it
-# inside a tool. Corrected on the captain's instruction, 2026-09-02.
+# inside a tool. Corrected on the owner's instruction, 2026-09-02.
 #
 # The contract instead: state what was found, what was removed and verified,
 # what could NOT be established, and every remedy that exists - including using
@@ -994,7 +994,7 @@ def scan_exif(record):
 class Allow:
     """Parsed allowlist. Every entry must name its reason, in the entry itself.
 
-    An asset the captain has decided to keep, or a legitimate hit a structural
+    An asset the owner has decided to keep, or a legitimate hit a structural
     exemption cannot express, stays VISIBLE here rather than being silently
     excused: the reason is printed on every push that touches the file.
     """
@@ -2329,7 +2329,7 @@ def clean_verdict(before_hits, after_hits, survived):
 
     FOUR outcomes and no fifth, and every one of them is computed from
     `after_hits`, which is a re-detection of the artefact on disk. That is the
-    structural half of the captain's rule: a caller cannot reach a clean verdict
+    structural half of the owner's rule: a caller cannot reach a clean verdict
     without having re-read the file, because there is no code path to `cleaned`
     that does not pass through this function's arguments. The strip tool's exit
     status is not an argument here and cannot be.
