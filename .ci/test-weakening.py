@@ -205,6 +205,29 @@ def gates_with(policy):
 
 NO_POLICY = ""
 
+# The two records factory's PR 557 was ratified under (maintainer decision 2026-11-15).
+# The factory was retired on 2026-12-06 and its records left policy/relaxations.toml,
+# so they are a fixture here: the cases below still prove a workflow-condition record
+# covers only its exact condition, job, workflow and repository.
+FACTORY_GATES = gates_with(
+    """[[relaxation]]
+id = "factory-ledger-on-push"
+ratified = 2026-11-15
+by = "maintainer decision"
+kinds = ["workflow-condition"]
+repos = ["Abhijeet34/factory"]
+condition = '''^\\.github/workflows/ci\\.yml: job ledger: if: github\\.event_name == 'push'$'''
+
+[[relaxation]]
+id = "factory-shards-skip-proved-tree"
+ratified = 2026-11-15
+by = "maintainer decision"
+kinds = ["workflow-condition"]
+repos = ["Abhijeet34/factory"]
+condition = '''^\\.github/workflows/ci\\.yml: job go: if: \\$\\{\\{ !cancelled\\(\\) && needs\\.ledger\\.outputs\\.proved != 'true' \\}\\}$'''
+"""
+)
+
 
 def expect(name, change, rc, lines, repo=REPO, base=BASE, gates=ROOT):
     work = fixture(change, base)
@@ -663,6 +686,18 @@ CASES = [
         gates_with(NO_POLICY),
     ),
     (
+        "factory PR 557's ledger under this checkout's records, the factory retired",
+        PR557,
+        1,
+        [
+            f"workflow-condition at .github/workflows/ci.yml:11: job ledger: if: {LEDGER_IF}",
+            f"workflow-condition at .github/workflows/ci.yml:21: job go: if: {GO_IF}",
+            "refused: 2 weakening(s)",
+        ],
+        FACTORY,
+        FACTORY_BASE,
+    ),
+    (
         "factory PR 557's ledger with the records",
         PR557,
         0,
@@ -673,6 +708,7 @@ CASES = [
         ],
         FACTORY,
         FACTORY_BASE,
+        FACTORY_GATES,
     ),
     (
         "factory's ledger in another repository",
@@ -684,6 +720,7 @@ CASES = [
         ],
         "Abhijeet34/treadling",
         FACTORY_BASE,
+        FACTORY_GATES,
     ),
     (
         "the ledger's condition on another required job",
@@ -699,6 +736,7 @@ CASES = [
         ],
         FACTORY,
         FACTORY_BASE,
+        FACTORY_GATES,
     ),
     (
         "the shards' condition widened",
@@ -710,6 +748,7 @@ CASES = [
         ],
         FACTORY,
         FACTORY_BASE,
+        FACTORY_GATES,
     ),
     (
         "the ledger's conditions in another workflow",
@@ -722,6 +761,7 @@ CASES = [
         ],
         FACTORY,
         FACTORY_BASE,
+        FACTORY_GATES,
     ),
 ]
 
