@@ -1,8 +1,9 @@
 name: dependency advisories
 
-# gates runs its own advisory gate on itself. The only manifests it holds are the
-# SHA-pinned actions in its workflows (.github/dependabot.yml) and the licence
-# gate's fixture lockfiles under corpus/. It is not in ci.yml's `checks` and not
+# gates runs its own advisory gate on itself. Its manifests are the SHA-pinned
+# actions in its workflows (.github/dependabot.yml), the mutation judge's
+# development lockfile under run/mutation-judge/, and the licence gate's fixture
+# lockfiles under corpus/. It is not in ci.yml's `checks` and not
 # a ruleset context: a called workflow can only be required by its own context,
 # and widening the ruleset is a separate decision.
 on:
@@ -27,3 +28,11 @@ permissions:
 jobs:
   advisories:
     uses: ./.github/workflows/shared-dependency-advisories.yml
+    # The shared defaults count a medium or development alert and only warn
+    # past 30 days, so on 2026-12-05 this run passed while GitHub reported
+    # moderate alerts in the mutation judge's development lockfile.
+    # gates holds one npm tree, so any alert GitHub reports fails here; one
+    # that cannot be fixed goes on .github/dependency-deferrals.yml.
+    with:
+      severity_floor: low
+      fail_on_development: true
