@@ -17,7 +17,7 @@ mint = ["app-token", "builder", "--quiet", "--repo"]
 [[stage]]
 name = "canary"
 hold_days = 2
-repos = ["automation", "firstmate"]
+repos = ["automation"]
 
 [[stage]]
 name = "fleet"
