@@ -19,7 +19,8 @@ tier list that covers it, in this order:
   verified    passes on a review verdict for this head with no blocking
               finding, never for a head outside the repository
   checked     passes
-  (unlisted)  passes
+  (unlisted)  maintainer when no list names its top-level entry, so a new
+              top-level file or directory waits for the owner; else passes
 
 A weakening that run/weakening.py finds unmatched refuses the whole change.
 
@@ -487,12 +488,19 @@ def workflow_holds(tree, base, head, names):
     return out
 
 
+def unlisted_top(path, tiers):
+    top = path.split("/")[0]
+    return not any(e.split("/")[0] == top for r in ROUTES for e in tiers[r])
+
+
 def route_of(path, tiers):
     for route in ROUTES:
         for e in tiers[route]:
             if path == e or (e.endswith("/") and path.startswith(e)):
                 return route
-    return None
+    # A new top-level entry is what an attacker adds and CODEOWNERS cannot own
+    # without a catch-all glob, which check_owners refuses; so it fails closed.
+    return "maintainer" if unlisted_top(path, tiers) else None
 
 
 def owner_approved(repo, head, default, owner):
@@ -747,7 +755,12 @@ def decide(args):
         route = min(routes, key=ROUTES.index, default=None)
         shown = " <- ".join(names)
         if route == "maintainer":
-            held.append(f"maintainer {shown}: needs the owner's approval at the head")
+            why = (
+                "no list names its top-level entry, so it needs"
+                if any(unlisted_top(n, tiers) for n in names)
+                else "needs"
+            )
+            held.append(f"maintainer {shown}: {why} the owner's approval at the head")
         elif route == "workflow":
             why = workflow_holds(args.tree, base, head, names)
             held += [f"workflow {shown}: {w}" for w in why]
