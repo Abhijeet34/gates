@@ -14,7 +14,7 @@
 # in a diff.
 #
 # Deploying is separate from merging on purpose: a bug in the machine-wide
-# pre-push blocks every push on this machine, this crew's included, so arming it
+# pre-push blocks every push on this machine, agents' included, so arming it
 # is a decision and not a side effect of a pull.
 #
 # $HOME is honoured, so the whole thing can be exercised against a throwaway
