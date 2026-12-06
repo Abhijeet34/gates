@@ -322,6 +322,34 @@ run = 'sh "$GATE" msg'
 finding = "refusing agent attribution line: Co-authored-by: Claude"
 
 [[gate]]
+id = "pre-commit"
+surface = "Pre-commit"
+gates = ["system-maintenance/git-hooks/pre-commit"]
+test = "system-maintenance/git-hooks/test-pre-commit.sh"
+suite = "shell"
+command = "system-maintenance/git-hooks/pre-commit"
+# A commit signed with an sk key; `usb` is the USB listing the probe reads, and the
+# stub signer always signs, so only the hook can refuse. Copied and made executable,
+# because git skips a hook without the bit and an API commit cannot set it.
+red = '''
+python3 -c 'import base64, os, struct; s = lambda b: struct.pack(">I", len(b)) + b; t = b"sk-ssh-ed25519@openssh.com"; print(t.decode(), base64.b64encode(s(t) + s(os.urandom(32)) + s(b"ssh:")).decode())' > k.pub
+printf '#!/bin/sh\nwhile getopts Y:n:f:U o; do :; done\nshift $((OPTIND - 1))\nprintf -- "-----BEGIN SSH SIGNATURE-----\\nU1NIU0lH\\n-----END SSH SIGNATURE-----\\n" > "$1.sig"\n' > signer && chmod +x signer
+mkdir hooks && cp "$GATE" hooks/pre-commit && chmod +x hooks/pre-commit && git init -q --template= -b main r && echo hi > r/f && git -C r add f
+: > usb
+'''
+clean = '''
+python3 -c 'import base64, os, struct; s = lambda b: struct.pack(">I", len(b)) + b; t = b"sk-ssh-ed25519@openssh.com"; print(t.decode(), base64.b64encode(s(t) + s(os.urandom(32)) + s(b"ssh:")).decode())' > k.pub
+printf '#!/bin/sh\nwhile getopts Y:n:f:U o; do :; done\nshift $((OPTIND - 1))\nprintf -- "-----BEGIN SSH SIGNATURE-----\\nU1NIU0lH\\n-----END SSH SIGNATURE-----\\n" > "$1.sig"\n' > signer && chmod +x signer
+mkdir hooks && cp "$GATE" hooks/pre-commit && chmod +x hooks/pre-commit && git init -q --template= -b main r && echo hi > r/f && git -C r add f
+printf '    "idVendor" = 4176\n' > usb
+'''
+run = '''
+GATES_YUBIKEY_PROBE="cat '$PWD/usb'" git -C r -c core.hooksPath="$PWD/hooks" -c gpg.format=ssh -c commit.gpgsign=true \
+  -c user.signingkey="$PWD/k.pub" -c gpg.ssh.program="$PWD/signer" commit -qm one
+'''
+finding = "YubiKey needed: plug in YubiKey 1 or YubiKey 2 and commit again."
+
+[[gate]]
 id = "exposure-scan"
 surface = "Pre-push"
 gates = ["system-maintenance/git-hooks/exposure-scan.py"]

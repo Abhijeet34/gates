@@ -164,6 +164,8 @@ check_shell() {
     bash system-maintenance/git-hooks/test-artifact-scan.sh || rc=1
     bash system-maintenance/git-hooks/test-signature-check.sh || rc=1
     bash system-maintenance/git-hooks/test-commit-msg.sh || rc=1
+    # The YubiKey notice, through real commits against a stubbed USB listing.
+    bash system-maintenance/git-hooks/test-pre-commit.sh || rc=1
     return $rc
 }
 
