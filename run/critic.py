@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The critic lens: one seat writes the strongest counter-case to a decision request
-or a study and re-derives two numbers it rests on, before it reaches the captain.
+or a study and re-derives two numbers it rests on, before it reaches the owner.
 
 Usage: critic.py --request FILE --registry TOML --author MODEL --store DIR
 
@@ -25,7 +25,7 @@ TOLERANCE of the stated value and half a unit in its last stated digit.
 The request is held (`fail`) when a re-derived number disagrees. It passes when
 at least two numbers are re-derived and agree and at least one counter-case
 quote stands. Omitted evidence is printed and recorded with the counter-case for
-the captain, but it never holds (maintainer decision). A seat that times out,
+the owner, but it never holds (maintainer decision). A seat that times out,
 breaks its budget, answers from another model or unreadably, quotes nothing that
 stands, or leaves fewer than two numbers re-derived is `error`, never a pass.
 README.md, "The critic lens", owns the design and its eval (run/critic-eval.py).
@@ -321,7 +321,7 @@ def critique(text, name, lens, author, store, state, say):
     if one_sided:
         say(
             f"one-sided: the recommendation leaves out {one_sided} evidence"
-            f" line{'s' * (one_sided != 1)}; recorded for the captain, does not hold"
+            f" line{'s' * (one_sided != 1)}; recorded for the owner, does not hold"
         )
     rederived = [n for n in state["numbers"] if "dropped" not in n]
     wrong = [n for n in rederived if not n["agrees"]]
