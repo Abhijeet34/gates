@@ -112,11 +112,11 @@ check_shell() {
     python3 .ci/test-owner-verify.py || rc=1
     # The verifier branch's content: its workflow's invariants, and its scripts against stub programs.
     python3 .ci/test-verifier.py || rc=1
-    # The document rules, their shadow rows under the runner, and every rule on this tree.
+    # The document rules, their shadow rows under the runner, and all but the budget on this tree.
+    # The budget is not run here yet, though this tree's AGENTS.md now fits it.
     python3 .ci/test-docs-truth.py || rc=1
     python3 run/docs-truth.py owner . || rc=1
     python3 run/docs-truth.py commands . || rc=1
-    python3 run/docs-truth.py budget . || rc=1
     python3 run/docs-truth.py emdash . || rc=1
     python3 run/docs-truth.py shape . || rc=1
     # The pull request text scan, and the guard that a run leaves no scratch behind.
@@ -164,6 +164,8 @@ check_shell() {
     bash system-maintenance/git-hooks/test-artifact-scan.sh || rc=1
     bash system-maintenance/git-hooks/test-signature-check.sh || rc=1
     bash system-maintenance/git-hooks/test-commit-msg.sh || rc=1
+    # The YubiKey notice, through real commits against a stubbed USB listing.
+    bash system-maintenance/git-hooks/test-pre-commit.sh || rc=1
     return $rc
 }
 

@@ -1,6 +1,6 @@
 # Machine-wide git hooks
 
-The six hooks git runs from `~/.git-hooks`, tracked here so the machine can be rebuilt from the repository, plus the four gates one of them runs.
+The seven hooks git runs from `~/.git-hooks`, tracked here so the machine can be rebuilt from the repository, plus the four gates one of them runs.
 
 `install.sh deploy` writes them out; `install.sh check` reports drift and never absorbs it.
 
@@ -65,6 +65,25 @@ The cost was the agent-attribution refusal in `commit-msg` (any vendor's `Co-aut
 `.ci/gitleaks/sync.sh` now installs this directory's `commit-msg` as `.githooks/commit-msg` beside `pre-push`, with the same comparison in `shared-secret-scan.yml` and the same `--check` drift report (missing, edited, not executable).
 A clone synced before that change shows `DRIFT ... .githooks/commit-msg: missing` until `sync.sh <clone>` is re-run.
 `post-checkout`, `post-commit` and `post-merge` are still swallowed; no gated clone uses them.
+`pre-commit` is swallowed too, so the YubiKey notice below does not reach those clones until `sync.sh` installs it.
+
+## The YubiKey notice: `pre-commit`
+
+A commit signed with an `sk-` key while no YubiKey is plugged in used to fail only after the message was written, with `Couldn't sign message: device not found?` and `fatal: failed to write commit object`.
+`pre-commit` runs before the message editor and refuses it with one line instead:
+
+```text
+YubiKey needed: plug in YubiKey 1 or YubiKey 2 and commit again.
+```
+
+It acts only when signing will need the key: `commit.gpgsign` on, `gpg.format` ssh, a committer that is not a `[bot]`, and a signing key whose `.pub` (or `key::` literal) has an `sk-` type, or no `user.signingkey` with `gpg.ssh.defaultKeyCommand` set.
+Any Yubico device on the USB bus (vendor id 0x1050) counts as present, because YubiKey 2 is a full fallback for YubiKey 1.
+The probe is `ioreg -p IOUSB -l -w0`: it lists devices without opening one, so it never asks for a touch, and a private key is never read.
+`GATES_YUBIKEY_PROBE` replaces that listing, which is how `test-pre-commit.sh` feeds it one device list per case.
+
+Covered: `git commit`, `git commit --amend`, and the reword and edit stops of `git rebase -i`.
+Not covered, because git runs no `pre-commit` for them: rebase picks, cherry-pick, revert, merge commits, `git tag -s` (git has no pre-tag hook) and `--no-verify`; those still end in git's own error.
+A hook cannot see the command line, so `--no-gpg-sign` is refused while the key is out; `git -c commit.gpgsign=false commit` is the form it reads.
 
 ## The no-watermarking gate
 
@@ -502,6 +521,7 @@ system-maintenance/git-hooks/test-watermark-scan.py            # ~11s, offline; 
 system-maintenance/git-hooks/test-exposure-scan.sh             # ~8s, offline; real pushes through the exposure gate
 system-maintenance/git-hooks/test-artifact-scan.sh             # offline; planted values in random bytes through the release-artifact scan
 system-maintenance/git-hooks/test-signature-check.sh           # ~1s, offline; main refuses an unsigned commit, a branch does not
+system-maintenance/git-hooks/test-pre-commit.sh               # offline; real commits against a stubbed USB listing
 system-maintenance/git-hooks/exposure-scan.py needles           # which identifier classes this machine yields, never the values
 .ci/test-watermark-scan-workflow.sh                            # ~6s, offline; the CI backstop's scan body under bash -e
 ```
@@ -519,6 +539,7 @@ The opt-in networked case clones `Abhijeet34/papertrace` and is deliberately not
 - `exposure-scan.py`, `test-exposure-scan.sh` - the exposure gate and its suite.
 - `artifact-scan.py`, `test-artifact-scan.sh` - the release-artifact scan and its suite; release tooling, not deployed by `install.sh`.
 - `signature-check.py`, `test-signature-check.sh` - the signature check and its suite.
+- `pre-commit`, `test-pre-commit.sh` - the YubiKey notice and its suite.
 - `pushrange.py` - the pushed range the three Python gates share.
 - `test-watermark-scan.py` - the gate's own suite: a fixture per rule, each re-graded once neutralised, the three legitimate contexts, both rule files' contracts, the `clean`/`verify` verbs, and the refusal when exiftool is gone. `test-global-hooks.sh` pins the dispatch around it.
 - `.ci/gitleaks/sync.sh` - copies that hook and `.gitleaks.toml` out to the sibling repositories, and sets `core.hooksPath` there.

@@ -25,8 +25,8 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P) || exit 2
 SRC="$ROOT/system-maintenance/git-hooks"
 DEST="${GIT_HOOKS_DIR:-$HOME/.git-hooks}"
 
-# "<source>:<name in ~/.git-hooks>". Only pre-push, check-orphan-dirs, commit-msg
-# and the three post-* shims are hooks git runs - git only invokes files whose
+# "<source>:<name in ~/.git-hooks>". Only pre-push, check-orphan-dirs, pre-commit,
+# commit-msg and the three post-* shims are hooks git runs - git only invokes files whose
 # name is exactly a hook name. The rest are the scanners the machine-wide
 # pre-push chains, the module the Python ones share and their rule files,
 # deployed here so it never has to reach into the repository it is scanning.
@@ -38,6 +38,7 @@ DEST="${GIT_HOOKS_DIR:-$HOME/.git-hooks}"
 # parts that are not there yet.
 PAYLOAD=(
     "$SRC/check-orphan-dirs:check-orphan-dirs"
+    "$SRC/pre-commit:pre-commit"
     "$SRC/commit-msg:commit-msg"
     "$SRC/post-checkout:post-checkout"
     "$SRC/post-commit:post-commit"
