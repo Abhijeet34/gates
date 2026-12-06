@@ -585,7 +585,7 @@ dated() { # days-ago, stdin: one alert -> the alert opened that many days ago
     jq --arg d "$(jq -nr --argjson n "$1" 'now - $n * 86400 | todate')" '. + {created_at: $d}'
 }
 
-gate() { # label expected-exit alerts-json [faildev]
+gate() { # label expected-exit alerts-json [faildev] [floor]
     local label="$1" want="$2" rc s
     s=$(scenario 200 "$(cat "$3")")
     (
@@ -594,7 +594,7 @@ gate() { # label expected-exit alerts-json [faildev]
         GITHUB_TOKEN=stub GITHUB_REPOSITORY=Abhijeet34/stub \
         GITHUB_API_URL=https://api.invalid RUNNER_TEMP="$s/tmp" \
         ALERTS_JSON="$s/tmp/alerts.json" EVENT_NAME=push DEFERRALS_PATH=/nonexistent.yml \
-        SEVERITY_FLOOR="$DEFAULT_FLOOR" FAIL_ON_DEVELOPMENT="${4:-$DEFAULT_FAILDEV}" \
+        SEVERITY_FLOOR="${5:-$DEFAULT_FLOOR}" FAIL_ON_DEVELOPMENT="${4:-$DEFAULT_FAILDEV}" \
         GITHUB_STEP_SUMMARY=/dev/null \
             bash -e "$ENTRY"
     ) >"$workdir/out" 2>"$workdir/err"
@@ -656,6 +656,34 @@ said '  and says the date is missing' 'no readable opening date'
 said '  and an unparseable date is warned on too' 'past the 30-day limit (its alert has no readable opening date): GHSA-c4c3-pg64-4m4v'
 gate 'a shipped copy blocks though a development copy of the same advisory exists' nonzero "$D_SPLIT"
 said '  and the development copy is still counted' 'nanoid GHSA-2v37-7h3g-55p8 (development scope, site/package-lock.json)' out
+
+# --- gates' own policy, through the entry point -------------------------------
+#
+# On 2026-12-05 GitHub reported moderate alerts on gates' default branch,
+# all in the mutation judge's development lockfile, while gates' own advisory
+# run passed: the shared defaults count a medium development alert and only warn
+# past 30 days. gates holds one npm tree, so its caller sets the strictest floor
+# and the run is red whenever GitHub reports an alert. The inputs are read from
+# the caller, so what this judges is what runs.
+
+echo "--- gates' own policy ---"
+
+CALLER=.github/workflows/dependency-advisories.yml
+OWN_FLOOR=$(yq ".jobs.advisories.with.severity_floor // \"$DEFAULT_FLOOR\"" "$CALLER")
+OWN_FAILDEV=$(yq ".jobs.advisories.with.fail_on_development // $DEFAULT_FAILDEV" "$CALLER")
+
+D_GATES_1205="$workdir/d-gates-2026-12-05.json"
+{ alert medium development GHSA-2v8p-3f2j-5mp7 qs run/mutation-judge/package-lock.json | dated 33
+  alert medium development GHSA-c4c3-pg64-4m4v qs run/mutation-judge/package-lock.json | dated 33
+  alert medium development GHSA-2v37-7h3g-55p8 minimatch run/mutation-judge/package-lock.json | dated 24
+} | inventory >"$D_GATES_1205"
+D_GATES_LOW="$workdir/d-gates-low.json"
+alert low development GHSA-gfr2-rv44-r23c mermaid run/mutation-judge/package-lock.json | dated 1 | inventory >"$D_GATES_LOW"
+
+gate "gates' caller fails on the three alerts its own run passed on 2026-12-05" nonzero "$D_GATES_1205" "$OWN_FAILDEV" "$OWN_FLOOR"
+said '  and names the minimatch alert' 'medium advisory in minimatch (development scope, run/mutation-judge/package-lock.json): GHSA-2v37-7h3g-55p8'
+gate "gates' caller fails on a day-old low development alert" nonzero "$D_GATES_LOW" "$OWN_FAILDEV" "$OWN_FLOOR"
+gate "gates' caller passes with no open alert" 0 "$EMPTY" "$OWN_FAILDEV" "$OWN_FLOOR"
 
 # --- mutations: each property, shown having teeth ----------------------------
 #
