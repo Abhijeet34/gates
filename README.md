@@ -101,7 +101,7 @@ Nothing ancestry-checks the bootstrap pin itself, so a tag that moved would have
 Adding or removing the lock is a lock change: a removal moves the lock to the bootstrap's own commit, and passes only as a bump would.
 The bump identity is read from `main` rather than from the caller or the lock, because the pull request under judgement must not name its own author as authorised.
 It is bound by numeric id as well as login, because a login is claimed by whoever registers an App of that name first; with no line there, every lock change is refused.
-It names the builder App, `hw-bodhi[bot]`, which every factory branch push also uses, so the author control separates the factory from a person, Dependabot or a fork, not one factory task from another; the other controls and the merge review are what hold against a builder token used for the wrong lock.
+It names the builder App, `hw-bodhi[bot]`, which every factory branch push also used until the factory was retired on 2026-12-06 and which other agent work still uses, so the author control separates the builder from a person, Dependabot or a fork, not one builder task from another; the other controls and the merge review are what hold against a builder token used for the wrong lock.
 
 The green-checks call uses the caller's `GITHUB_TOKEN` against this public repository.
 That a caller's token granted only `contents: read` can read these check runs is not yet measured from another repository; if it cannot, the lock is refused, never trusted.
@@ -264,7 +264,7 @@ shadow_since = 2026-10-26
 
 `.ci/test-weakening.py` runs an inline job moved into a shared workflow at `@main`, with the test that requires a commit pin taught to skip exactly that ref, with and without the record, then a widened literal, a third-party ref, a repository outside the record's scope, a commit pin turned back into `@main`, a caller's own `policy/relaxations.toml`, each finding kind and each schema refusal.
 It runs the security review's probes on a Go safeguard test, an assertion replaced by `_ = got`, `tt.Skip` inside a subtest, an early `return` and a deleted test file, each refused naming its kind, and an assertion moved within a file, moved to another file and a file renamed whole, each passing.
-It runs factory's proved-tree ledger against the two `workflow-condition` records, and the same conditions on another job, in another workflow, widened, or in another repository, each refused.
+It runs factory's proved-tree ledger against the two `workflow-condition` records it was ratified under, held as a fixture since the factory was retired on 2026-12-06, and the same conditions on another job, in another workflow, widened, or in another repository, each refused; under this checkout's records the ledger is refused too.
 `.ci/gate-registry.toml` proves the rows `weakening-test-exemption`, `weakening-context-removed`, `weakening-workflow-condition`, `weakening-assertion-removed` and `weakening-moving-ref`.
 
 ## The record-approval check
@@ -801,7 +801,8 @@ It is plan row P3a-ROWS's last two rows, and its rules are the factory's `fac br
 - **pixel**: a screenshot at 1280x800 against a baseline PNG; a pixel differs when any 8-bit channel moved by more than 25, two sizes are a finding, and a refusal keeps the screenshot and a diff (the shot faded, each differing pixel red) under `TMPDIR`. It judges only on Linux, where baselines are recorded: elsewhere it is refused `not-linux`, so a Mac's font rasterisation never turns it red. `record` writes a baseline, on Linux too.
 
 **Why not `fac browse` itself.**
-Its verbs answer only inside `fac workspace lease <root> --browse`, which needs a factory home and the clean workspace root of an admitted task, and `fac` is built from a private repository, which a caller's runner cannot check out (see "Pinning").
+Its verbs answered only inside `fac workspace lease <root> --browse`, which needs a factory home and the clean workspace root of an admitted task, and `fac` is built from a private repository, which a caller's runner cannot check out (see "Pinning").
+The factory was retired on 2026-12-06, so `fac browse` no longer runs anywhere.
 So the row runs the same install through Playwright directly (`run/ui-gates.mjs`) and re-states the two rules in `run/ui-gates.py`, PNG decoding included, with no new dependency: Playwright and axe-core are the engine's own pins, and the comparison is the standard library's `zlib`.
 
 | Component | Pin | Checked by |
@@ -812,8 +813,7 @@ So the row runs the same install through Playwright directly (`run/ui-gates.mjs`
 
 **Install.**
 `UI_GATES_MODULES` names a `node_modules` that holds the two packages, and Playwright finds the shell through its own `PLAYWRIGHT_BROWSERS_PATH`.
-On a machine with `fac browse install` done, its directory serves: the `node_modules` under `~/.cache/fac/browse/<key>/` and the shell under `~/.cache/fac/browse/browsers`.
-Elsewhere:
+Until the factory was retired on 2026-12-06, a machine with `fac browse install` done could point it at `~/.cache/fac/browse/<key>/` and `~/.cache/fac/browse/browsers`; that cache goes with the factory, so install the pins directly:
 
 ```bash
 npm install --prefix "$HOME/.cache/ui-gates" --no-save playwright@1.63.0 axe-core@4.13.0
@@ -1792,7 +1792,7 @@ At 6 plants a kind these are smoke counts: a seat whose re-derivation reproduces
 `.ci/test-critic.py` runs `run/critic.py` on the recorded seats, `.ci/fixtures/review/corpus/critic/NAME/MODEL/`, through `claude-recorded.py`, and `.ci/test-critic-eval.py` replays the eval; each case is run again against a copy with its control removed, and the eval's first case pins the table above.
 No case calls a model; an answer the live run did not give is written into a real envelope.
 The gates-proof rows are `critic-hold` (the real hold on the planted cost, against the real pass on its twin), `critic-unquoted` (a paraphrased counter-case refused), `critic-eval-miss` (a hold off the seed) and `critic-eval-false-alarm` (a hold on a clean twin).
-No workflow and no firstmate step calls `run/critic.py` yet; a critic seat inside the routed review, whose hold would fold as a `fail` on a change that commits a request, is the follow-up.
+No workflow calls `run/critic.py` yet, and firstmate, retired on 2026-12-06, never did; a critic seat inside the routed review, whose hold would fold as a `fail` on a change that commits a request, is the follow-up.
 
 ## The licence row
 
