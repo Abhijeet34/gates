@@ -572,7 +572,7 @@ shadow_since = 2026-11-12
 ```
 
 `.ci/test-docs-truth.py` runs the cases of all five rules and runs these rows through `run/gate.py`, which folds each to `shadow` with a `shadow_since` and refuses without one. No workflow calls the script: a step in `shared-instruction-truth.yml` is the maintainer's to add in the weekly batch.
-`.ci/check.sh` runs `owner`, `commands`, `emdash` and `shape` on this tree and not yet `budget`, though this tree's own `AGENTS.md` now fits it.
+`.ci/check.sh` runs `owner`, `commands`, `budget`, `emdash` and `shape` on this tree.
 
 ### The `shape` rule and the templates
 
