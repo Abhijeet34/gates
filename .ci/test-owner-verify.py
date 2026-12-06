@@ -17,6 +17,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -58,7 +59,7 @@ owner = { login = "Abhijeet34", id = 101 }
 maintainer = [".github/CODEOWNERS", ".github/owner-verify.toml", "home/"]
 workflow = [".github/workflows/"]
 verified = ["internal/domain/permit/"]
-checked = [".github/gates.lock"]
+checked = [".github/gates.lock", "README.md"]
 """
 CODEOWNERS = """\
 # The maintainer list of .github/owner-verify.toml, in GitHub's form.
@@ -449,10 +450,29 @@ PERMIT = [{"filename": "internal/domain/permit/permit.go"}]
 def cases():
     return [
         (
-            "a change to no listed path passes",
-            dict(files=[{"filename": "README.md"}]),
+            "a path no list covers under a listed top-level entry passes",
+            dict(files=[{"filename": "internal/notes.md"}]),
             0,
             "owner-verify: pass:",
+        ),
+        (
+            "a new top-level path no list names is held for the owner",
+            dict(files=[{"filename": "evil.sh"}]),
+            1,
+            "owner-verify: maintainer evil.sh: no list names its top-level entry,"
+            " so it needs the owner's approval at the head",
+        ),
+        (
+            "a new top-level path no list names passes on the owner's approval",
+            dict(files=[{"filename": ".pre-commit-config.yaml"}], reviews=approved()),
+            0,
+            "owner-verify: pass: Abhijeet34 approved",
+        ),
+        (
+            "renaming a checked path to a top-level path no list names is held",
+            dict(files=[{"filename": "evil.sh", "previous_filename": "README.md"}]),
+            1,
+            "owner-verify: maintainer evil.sh <- README.md: no list names its top-level entry",
         ),
         (
             "a maintainer path opened under the owner's login refuses and says why",
@@ -1289,6 +1309,20 @@ def shadow_cases():
     ]
 
 
+def unlisted_top_level():
+    """Every top-level entry this repository tracks that its own tier list leaves to no list."""
+    tiers = tomllib.loads((ROOT / ".github/owner-verify.toml").read_text())
+    listed = {e.split("/")[0] for k, v in tiers.items() if isinstance(v, list) for e in v}
+    tracked = subprocess.run(
+        ["git", "-C", str(ROOT), "ls-files", "-z"],
+        env=GIT_ENV,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    return sorted({p.split("/")[0] for p in tracked.split("\0") if p} - listed)
+
+
 def resolve(value, head):
     """Replace the placeholder HEAD with the case's head commit."""
     if isinstance(value, dict):
@@ -1379,6 +1413,15 @@ def main():
                     f"FAIL {name}: exit {code} (want {want_code}), want {want_line!r} in:"
                 )
                 print("     " + out.replace("\n", "\n     "))
+    # The judge holds an unlisted top-level path, so one left off the list here would
+    # hold every pull request touching it; CODEOWNERS must name it too.
+    total += 1
+    unlisted = unlisted_top_level()
+    if unlisted:
+        failed += 1
+        print(f"FAIL every top-level entry is in .github/owner-verify.toml: {unlisted}")
+    else:
+        print("ok   every top-level entry is in .github/owner-verify.toml")
     if failed:
         print(f"owner-verify: {failed} of {total} case(s) failed", file=sys.stderr)
         return 1

@@ -314,7 +314,8 @@ ci = ".github/workflows/ci.yml"  # optional; this is the default
 | `maintainer` | passes only with the owner's approval at the head |
 | `workflow` | passes when the privilege reader below finds no trigger, permission or credential changed; held otherwise |
 | `verified` | passes on a review verdict `{"head": SHA, "blocking": 0}` for this head, never for a head outside the repository; the review seats write it ("The review seats") |
-| `checked`, or no list | passes |
+| no list, when no list names the path's top-level entry (a new top-level file or directory) | as `maintainer`, and the line says no list names it |
+| `checked`, or no list under a top-level entry some list names | passes |
 | any path, when `run/weakening.py` finds a weakening no record covers | refuses |
 
 Before any row, the head's tests must be shown to have run, and no approval replaces that.

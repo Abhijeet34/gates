@@ -649,7 +649,7 @@ blob() { printf '{"type": "file", "encoding": "base64", "content": "%s"}' "$(pri
 p repos/o/r '{"default_branch": "main"}'
 p repos/o/r/pulls/7 "{\"user\": {\"id\": 2}, \"head\": {\"sha\": \"$h\", \"repo\": {\"full_name\": \"o/r\"}}, \"base\": {\"ref\": \"main\", \"sha\": \"$b\"}, \"changed_files\": 1}"
 p repos/o/r/pulls/7/files '[{"filename": "README.md"}]'
-p "repos/o/r/contents/.github/owner-verify.toml?ref=$b" "$(blob 'owner = { login = "Abhijeet34", id = 1 }\nmaintainer = [".github/CODEOWNERS", ".github/owner-verify.toml", "home/"]\n')"
+p "repos/o/r/contents/.github/owner-verify.toml?ref=$b" "$(blob 'owner = { login = "Abhijeet34", id = 1 }\nmaintainer = [".github/CODEOWNERS", ".github/owner-verify.toml", "home/"]\nchecked = ["README.md"]\n')"
 p "repos/o/r/contents/.github/CODEOWNERS?ref=$b" "$(blob '/.github/CODEOWNERS @Abhijeet34\n/.github/owner-verify.toml @Abhijeet34\n/home/ @Abhijeet34\n')"
 p "repos/o/r/commits/$h/pulls" "[{\"number\": 7, \"head\": {\"sha\": \"$h\"}, \"base\": {\"ref\": \"main\"}}]"
 p repos/o/r/pulls/7/reviews '[]'
@@ -668,7 +668,7 @@ blob() { printf '{"type": "file", "encoding": "base64", "content": "%s"}' "$(pri
 p repos/o/r '{"default_branch": "main"}'
 p repos/o/r/pulls/7 "{\"user\": {\"id\": 2}, \"head\": {\"sha\": \"$h\", \"repo\": {\"full_name\": \"o/r\"}}, \"base\": {\"ref\": \"main\", \"sha\": \"$b\"}, \"changed_files\": 1}"
 p repos/o/r/pulls/7/files '[{"filename": "README.md"}]'
-p "repos/o/r/contents/.github/owner-verify.toml?ref=$b" "$(blob 'owner = { login = "Abhijeet34", id = 1 }\nmaintainer = [".github/CODEOWNERS", ".github/owner-verify.toml", "home/"]\n')"
+p "repos/o/r/contents/.github/owner-verify.toml?ref=$b" "$(blob 'owner = { login = "Abhijeet34", id = 1 }\nmaintainer = [".github/CODEOWNERS", ".github/owner-verify.toml", "home/"]\nchecked = ["README.md"]\n')"
 p "repos/o/r/contents/.github/CODEOWNERS?ref=$b" "$(blob '/.github/CODEOWNERS @Abhijeet34\n/.github/owner-verify.toml @Abhijeet34\n/home/ @Abhijeet34\n')"
 p "repos/o/r/commits/$h/pulls" "[{\"number\": 7, \"head\": {\"sha\": \"$h\"}, \"base\": {\"ref\": \"main\"}}]"
 p repos/o/r/pulls/7/reviews '[]'
