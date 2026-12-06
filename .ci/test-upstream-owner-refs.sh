@@ -6,7 +6,7 @@
 # clean, and left live ones behind. Prose cannot enumerate; this can. The rule it
 # enforces is not "no upstream owner appears" - some genuinely must - it is that
 # every surviving occurrence is one somebody wrote a reason for, and that the
-# reason is one of the three the captain accepts:
+# reason is one of the three the owner accepts:
 #
 #   record   a dated measurement or decision log. Rewriting it to say something
 #            else happened is falsification, not cleanup.

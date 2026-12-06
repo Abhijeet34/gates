@@ -69,7 +69,7 @@ A clone synced before that change shows `DRIFT ... .githooks/commit-msg: missing
 ## The no-watermarking gate
 
 `watermark-scan.py` refuses a push carrying **detective provenance**: a signal whose function is to let a machine classify the artefact as machine-made.
-The rule is the captain's, in `~/OPINIONS.md` under "Provenance is for readers, never for machine detection", and its scope is every type of file and data, code included.
+The rule is the owner's, in `~/OPINIONS.md` under "Provenance is for readers, never for machine detection", and its scope is every type of file and data, code included.
 The test is purpose, not medium.
 
 **Attributive provenance is never flagged** - a cited source, a measured claim, an authorship line, a `Decided by:` record, a commit trailer, an EXIF `Software` naming the editor a human drove.
@@ -96,7 +96,7 @@ Detection has three tiers, and which one a finding lands in decides what `clean`
 | advisory | a producing tool, attributive by default | nothing. It is printed as `NOTED` and left for a human |
 
 A GENERIC AI-generated marker from a generator that is on no known-pixel-watermarking list stays **clearable**, which is what this gate has always done.
-Whether it should is a captain decision, registered as `provenance-gate-audit-v7-decision-generic-ai-marker-posture`; `GENERIC_AI_MARKER_UNCLEARABLE` in the scanner is the whole of the change when the answer arrives, and nothing else in the file encodes that posture.
+Whether it should is an owner decision, registered as `provenance-gate-audit-v7-decision-generic-ai-marker-posture`; `GENERIC_AI_MARKER_UNCLEARABLE` in the scanner is the whole of the change when the answer arrives, and nothing else in the file encodes that posture.
 
 ### A tool tag is examined and NOTED, never refused on its own
 
@@ -144,7 +144,7 @@ papertrace's evasion suite and canonicaliser hold the attack corpus a Unicode ca
 `firstmate/assets/banner.png` was the third entry, and it is the worked case for an UNCLEARABLE finding.
 Blob `f81282ea33287428b787fe2a2d1d01bb7185970c`, inherited from upstream, carried a C2PA manifest signed by OpenAI OpCo, LLC through the SSL.com C2PA CA chain: `softwareAgent: gpt-image v2.0`, `claim_generator_info: OpenAI Media Service API`, `digitalSourceType: trainedAlgorithmicMedia`, and a **`c2pa.watermarked.unbound`** assertion - a watermark carried in the pixels rather than in the metadata.
 
-Stripping the manifest would have made the file **read** clean while the mark remained, which converts a visible finding into a false pass, so the only honest remedy was to replace the image - a call about the project's front page, and the captain's.
+Stripping the manifest would have made the file **read** clean while the mark remained, which converts a visible finding into a false pass, so the only honest remedy was to replace the image - a call about the project's front page, and the owner's.
 He answered it on 2026-09-01: `assets/banner.png` is blob `9b87c88da0b480c94f23f8804f7e60f2dd7fb842` now, 533,574 bytes, and `watermark-scan.py inspect` reports it clean, so the entry was removed rather than left excusing a file that passes on its own.
 `test-watermark-scan.py` pins that dead sha out of the shipped allowlist, because a content-keyed exemption outlives its content silently - the sha stops matching anything and nothing says so.
 
@@ -228,7 +228,7 @@ It lives in the pixels, so removing the assertion that declares it removes the d
 **The remedy is every remedy, not one.**
 This used to end at "the asset must be REPLACED", and that was wrong in a way worth naming so it is not rebuilt: it assumes a replacement EXISTS.
 When the artefact is precisely the thing wanted - a generated image or video that IS the work - "replace it" is a refusal wearing a remedy's clothes, and it takes a decision belonging to the author and makes it inside a tool.
-Corrected on the captain's instruction, 2026-09-02.
+Corrected on the owner's instruction, 2026-09-02.
 
 So the output states what was found and names the generator, what was removed and re-verified, what could not be established, and then every path that exists: re-synthesise the pixels through a generator that does not mark using this asset as input; recreate as vector where it is a logo, icon, banner or diagram; re-encode or transform, flagged honestly as best-effort and unverifiable; replace it where a replacement exists; or use it as it is, which is the author's call and stays visible rather than being refused on their behalf.
 No re-synthesis pipeline is implemented here and none is planned in this change, so remedy 1 is named as a step you run elsewhere.
@@ -265,7 +265,7 @@ And `verify` answers "is anything detectable left in this file", never "was this
 The worst case is the same class as the gitleaks gate's own full-history scan, and it is not what an ordinary push pays.
 Container recursion, the largest addition, cost 2.4% of it: the walk only descends a blob that actually is a container, and the diff pass that gives every path per blob is 0.18s over meld's whole history.
 The base64 closures cost the rest, and that number is a deliberate trade rather than an oversight: scanning every text blob for base64 fragments is 7.0s over meld's 289MB of text, and the pre-filter that would reclaim it - only look at a blob with a 128-character line - is measured at 0.54s but skips a base64 payload wrapped at PEM's 64 columns, which is a real shape.
-False negatives outrank cost in the captain's own ranking, and the number that decides whether anyone reaches for `--no-verify` is the ORDINARY push, which pays 60 to 90 milliseconds more.
+False negatives outrank cost in the owner's own ranking, and the number that decides whether anyone reaches for `--no-verify` is the ORDINARY push, which pays 60 to 90 milliseconds more.
 The false-positive delta over the same corpus was measured against the pre-change scanner rather than argued: unchanged on our own repositories, and `meld` 123 to 165 - all 42 of meld's new ones are the encoding refusal firing on latin-1 `po/ChangeLog` entries, in a clone already on the opt-out list.
 That measurement also surfaced 48 findings in meld's `po/*.po` gettext catalogues - Hebrew and Persian bidi marks, a Slovenian RLE, German BOMs - which are legitimate right-to-left typesetting and one concrete reason a third-party upstream belongs in the opt-out.
 None of our own repositories carries a translation catalogue today; the first that does will need either a structural RTL exemption or an allowlist entry, decided on that repository's evidence rather than pre-built here.

@@ -2086,7 +2086,7 @@ check(
 
 # --- 8c. the verdict comes from the re-detection, structurally -----------------
 #
-# The captain's hard gate: every strip ends by RE-DETECTING with the full
+# The owner's hard gate: every strip ends by RE-DETECTING with the full
 # engine, and the verdict comes from that re-read alone. `clean_verdict` is the
 # only place a clean verdict is produced and it takes the re-read as an
 # argument, so there is no code path to `cleaned` that skips it. These cases
