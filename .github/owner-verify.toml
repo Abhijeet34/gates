@@ -5,7 +5,7 @@
 owner = { login = "Abhijeet34", id = 27002551 }
 maintainer = [
   ".github/", ".github/CODEOWNERS", ".github/owner-verify.toml",
-  ".ci/", ".githooks/", ".gitignore", ".gitleaks.toml",
+  ".ci/", ".githooks/", ".gitignore", ".gitleaks.toml", ".no-mistakes.yaml",
   "AGENTS.md", "bin/", "CLAUDE.md", "CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "corpus/",
   "LICENSE", "NOTICE", "policy/", "README.md", "ruff.toml", "run/", "SECURITY.md",
   "SUPPORT.md", "system-maintenance/", "verifier/",
