@@ -288,8 +288,8 @@ def repo_of(url):
 def visibility(url):
     """('public'|'private'|'unknown', why). Only a positive answer is private.
 
-    A local destination is judged by `origin`, because the no-mistakes staging
-    bare forwards there; a repository with neither publishes nothing.
+    A local destination is judged by `origin`, because a local bare is a stop on
+    the way there; a repository with neither publishes nothing.
     """
     target = repo_of(url)
     if target is None:

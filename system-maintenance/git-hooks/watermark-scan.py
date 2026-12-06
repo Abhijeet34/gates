@@ -305,7 +305,7 @@ def _joining_script(ch):
 # Emoji=Yes characters that Unicode does NOT categorise as a symbol, listed
 # explicitly because Python carries no Emoji property. The trap this exists for
 # is real and was measured on 2026-08-31: U+2139 INFORMATION SOURCE, which
-# no-mistakes writes as an emoji, has category `Ll` - the same category as the
+# fleet tooling wrote as an emoji, has category `Ll` - the same category as the
 # letter `a`, whose variation selector must still be a finding. A category test
 # alone therefore gets this exactly backwards for the one base a fleet file uses.
 EMOJI_BASE_EXTRA = frozenset(
