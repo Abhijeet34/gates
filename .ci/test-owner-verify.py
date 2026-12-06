@@ -1312,7 +1312,9 @@ def shadow_cases():
 def unlisted_top_level():
     """Every top-level entry this repository tracks that its own tier list leaves to no list."""
     tiers = tomllib.loads((ROOT / ".github/owner-verify.toml").read_text())
-    listed = {e.split("/")[0] for k, v in tiers.items() if isinstance(v, list) for e in v}
+    listed = {
+        e.split("/")[0] for k, v in tiers.items() if isinstance(v, list) for e in v
+    }
     tracked = subprocess.run(
         ["git", "-C", str(ROOT), "ls-files", "-z"],
         env=GIT_ENV,
