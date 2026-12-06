@@ -681,6 +681,14 @@ check "an unsigned commit pushed to main is refused" refuse $?
 said "signature: the refusal names the commit" "$TMP/sig.log" "${UNSIGNED_SHA:0:12}"
 said "signature: the refusal is the signature check's" "$TMP/sig.log" "signature-check:"
 [ "$(git --git-dir="$TMP/sig.git" rev-parse refs/heads/main)" != "$UNSIGNED_SHA" ] || fail "the unsigned commit reached main on the remote"
+# No destination path narrows the range. pushrange.py once excluded everything
+# any remote holds for a push into ~/.no-mistakes/repos/, a pipeline staging bare
+# retired with its pipeline on 2026-12-07. origin/work already carries the
+# unsigned commit, so that exclusion would have let it reach main here.
+git init --quiet --bare "$HOME/.no-mistakes/repos/sig.git"
+git -C "$TMP/sig" push "$HOME/.no-mistakes/repos/sig.git" main >"$TMP/sig.log" 2>&1
+check "an unsigned commit pushed to main at the retired staging path is refused" refuse $?
+said "signature: the staging-path refusal is the signature check's" "$TMP/sig.log" "signature-check:"
 git -C "$TMP/sig" commit --quiet --amend --no-edit -S
 git -C "$TMP/sig" push --quiet origin main >/dev/null 2>&1
 check "the same change, signed, lands on main" pass $?

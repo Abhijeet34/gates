@@ -301,7 +301,7 @@ check "a push is still refused while the secret is in the range" refuse $?
 # Every case above pushes either an existing branch or a new branch to an EMPTY
 # destination, so none of them ever exercised a new branch going somewhere that
 # already holds most of its history - which is the shape of every fork and of
-# every no-mistakes delivery push, and the shape whose range used to be computed
+# every push by URL, and the shape whose range used to be computed
 # from remote-tracking refs that a push by URL does not have. That widened the
 # scan to the branch's whole history and refused pushes over inherited commits.
 SECRET2=$(awk -F'\t' '$2 == "deepseek" { print $3 }' "$FIXTURE")
@@ -331,38 +331,11 @@ forked() { # <dir> - armed, history already on <dir>-github.git, tip is clean c4
     git -C "$1" add c4.py && git -C "$1" commit --quiet -m c4
 }
 
-# N1. A push by URL has no remote-tracking refs anywhere, and every delivery
-# push no-mistakes makes is one. The destination serves c1..c3 itself, so the
-# only thing this publishes is c4.
+# N1. A push by URL has no remote-tracking refs anywhere. The destination
+# serves c1..c3 itself, so the only thing this publishes is c4.
 forked "$TMP/fork1"
 git -C "$TMP/fork1" push "$TMP/fork1-github.git" HEAD:refs/heads/pr-1 >/dev/null 2>&1
 check "a new branch pushed by URL to a destination holding its history lands" pass $?
-
-# N2. The pipeline's staging bare is genuinely empty, so the destination's
-# advertisement excludes nothing and only the custody narrowing can tell
-# inherited history from new work.
-mkdir -p "$TMP/home/.no-mistakes/repos"
-forked "$TMP/fork2"
-git init --quiet --bare "$TMP/home/.no-mistakes/repos/gate2.git"
-git -C "$TMP/fork2" remote add no-mistakes "$TMP/home/.no-mistakes/repos/gate2.git"
-HOME="$TMP/home" git -C "$TMP/fork2" push no-mistakes main >/dev/null 2>&1
-check "a first push to the pipeline's staging bare scans only work no remote has seen" pass $?
-
-# N3. The teeth of N2: the narrowing excludes what a remote already carries and
-# nothing else, so a secret in the new work is still refused - and must not
-# reach the bare.
-forked "$TMP/fork3"
-git init --quiet --bare "$TMP/home/.no-mistakes/repos/gate3.git"
-git -C "$TMP/fork3" remote add no-mistakes "$TMP/home/.no-mistakes/repos/gate3.git"
-printf 'MODELS = {"deepseek": "%s"}\n' "$SECRET2" > "$TMP/fork3/new_leak.py"
-git -C "$TMP/fork3" add new_leak.py && git -C "$TMP/fork3" commit --quiet -m c5
-N3_SHA=$(git -C "$TMP/fork3" rev-parse HEAD)
-HOME="$TMP/home" git -C "$TMP/fork3" push no-mistakes main >/dev/null 2>&1
-check "a new secret in a first push to the staging bare is still refused" refuse $?
-if git --git-dir="$TMP/home/.no-mistakes/repos/gate3.git" cat-file -e "$N3_SHA^{commit}" 2>/dev/null; then
-    printf '\033[31mFAIL\033[0m the secret-carrying commit reached the staging bare\n' >&2
-    failed=$((failed + 1))
-fi
 
 # N4. An empty advertisement means the destination holds none of this history,
 # so the whole branch is genuinely being published and all of it is scanned.
@@ -429,17 +402,20 @@ if git --git-dir="$TMP/n6-push.git" cat-file -e "$N6_SHA^{commit}" 2>/dev/null; 
     failed=$((failed + 1))
 fi
 
-# N7. The staging-bare narrowing is the one place this scans LESS than a plain
-# "what the destination lacks", so it must fire on that path and nowhere else.
+# N7. No destination path narrows the scan. The hook once excluded every
+# remote-tracking ref for a push into ~/.no-mistakes/repos/, a pipeline staging
+# bare; that pipeline was retired on 2026-12-07 and the exemption with it, so an
+# empty bare at that path is published to like any other and scanned in full.
 # Same repository, same commits, two equally empty destinations, the same $HOME:
-# only the destination's path differs.
+# only the destination's path differs, and both must refuse the inherited secret.
 forked "$TMP/fork7"
 git init --quiet --bare "$TMP/n7-outside.git"
+mkdir -p "$TMP/home/.no-mistakes/repos"
 git init --quiet --bare "$TMP/home/.no-mistakes/repos/gate7.git"
 HOME="$TMP/home" git -C "$TMP/fork7" push "$TMP/n7-outside.git" main >/dev/null 2>&1
-check "an empty destination outside the staging path is still scanned in full" refuse $?
+check "an empty destination is scanned in full" refuse $?
 HOME="$TMP/home" git -C "$TMP/fork7" push "$TMP/home/.no-mistakes/repos/gate7.git" main >/dev/null 2>&1
-check "the same commits to an equally empty staging bare are narrowed" pass $?
+check "an empty bare at the retired staging path is scanned in full too" refuse $?
 
 # N8. The count cross-check has to keep guarding the narrowed range, not just
 # the old wide one: gitleaks reports "0 commits scanned" and exit 0 on a range

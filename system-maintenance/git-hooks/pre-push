@@ -92,9 +92,9 @@ github.com/Abhijeet34/*
 ALLOW_FILE="$HOOK_DIR/pre-push-allow"
 
 # origin, not the remote being pushed to: identity is a property of the
-# repository, and no-mistakes pushes every gated change through a LOCAL bare
-# remote under ~/.no-mistakes/repos/. Keying on the push target would leave every
-# pipeline push unscanned, which is the exact push that most needs scanning.
+# repository, and a push to a LOCAL bare (a mirror, a staging remote) carries
+# work that is on its way to origin. Keying on the push target would leave every
+# such push unscanned.
 #
 # Normalising it is where a sloppy parser becomes a spoof, so the userinfo strip
 # is scoped to the AUTHORITY: only an "@" before the first "/" is userinfo, so a

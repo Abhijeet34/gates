@@ -30,4 +30,4 @@ repos = [
 [[stage]]
 name = "products"
 hold_days = 0
-repos = ["quoth", "pointback", "no-mistakes"]
+repos = ["quoth", "pointback"]

@@ -12,7 +12,6 @@ passes as $2 and never the remote name in $1, which a `remote.<name>.pushurl`
 splits from it. system-maintenance/git-hooks/README.md, "Latency", owns the why.
 """
 
-import os
 import re
 import subprocess
 
@@ -58,14 +57,7 @@ def advertised(url, remote):
 
 
 def ranges_from(stdin, remote, url):
-    """The rev-list specs (argument lists) this push publishes.
-
-    Pushes to the pipeline's staging bare under ~/.no-mistakes/repos/, which
-    starts empty and so advertises nothing, additionally exclude everything any
-    remote already holds: what has to be caught there is work no remote has
-    seen, and the gate's own delivery push re-scans the rest against the real
-    destination.
-    """
+    """The rev-list specs (argument lists) this push publishes."""
     ranges = []
     seen = set()
     advert = None
@@ -79,10 +71,6 @@ def ranges_from(stdin, remote, url):
         else:
             if advert is None:
                 advert = advertised(url, remote)
-                if (url or "").startswith(
-                    os.path.join(os.environ.get("HOME", ""), ".no-mistakes/repos/")
-                ):
-                    advert.append("--remotes")
             # Exactly one `--not`: a second reverses the sense rather than adding to it.
             spec = [local_sha, "--not", *advert] if advert else [local_sha]
         # Many refs at one commit (`git push --all`, a tag per branch) are one

@@ -51,7 +51,7 @@ Keyed on `origin` rather than on a physical path because a clone chooses its own
 Keyed on the owner rather than a list of names because a new repository of his should be gated the day it is created, and the failure mode of a name missing from a list is silence.
 `case` anchors the pattern at both ends, so `github.com.evil.example/Abhijeet34/x` does not match.
 
-`origin` is also the right key for the pipeline: no-mistakes pushes every gated change through a local bare remote under `~/.no-mistakes/repos/`, so keying on the push target would leave the pipeline push - the one that most needs scanning - unscanned.
+`origin` is also the right key for a push to a local bare, a mirror or a staging remote: that work is on its way to `origin`, so keying on the push target would leave it unscanned.
 
 `~/.git-hooks/pre-push-allow` extends the list, one glob per line, `#` comments allowed.
 It can only ever cause more repositories to be scanned, never fewer.
@@ -127,7 +127,7 @@ A repository of ours never belongs there.
 
 **Structural**, in the scanner, for contexts that are legitimate wherever they occur - because a path list cannot cover a file nobody has written yet:
 
-- a variation selector after an emoji base or a keycap digit is emoji presentation, not a channel. The base test is `unicodedata.category` in `So`/`Sk`, plus a short explicit list of Emoji=Yes characters Unicode does not categorise as symbols. That list is load-bearing: U+2139 INFORMATION SOURCE, which no-mistakes writes as an emoji, has category `Ll`, the same as the letter `a`, whose variation selector must still be a finding.
+- a variation selector after an emoji base or a keycap digit is emoji presentation, not a channel. The base test is `unicodedata.category` in `So`/`Sk`, plus a short explicit list of Emoji=Yes characters Unicode does not categorise as symbols. That list is load-bearing: U+2139 INFORMATION SOURCE, which fleet tooling wrote as an emoji (measured 2026-08-31), has category `Ll`, the same as the letter `a`, whose variation selector must still be a finding.
 - ZWJ inside an emoji sequence, and ZWJ/ZWNJ between Arabic-script or Indic letters, are spelling. The same codepoints in English prose are still findings.
 
 **`watermark-allow.conf`**, for a decision, and every entry must name its reason after `#` or the scanner refuses to load it:
@@ -323,7 +323,7 @@ A pipeline push returns the hook's stderr into step output, and a refusal that q
 ### Public, private, and unverifiable
 
 The destination is the URL git passes as `$2`.
-A local destination, which is what the no-mistakes staging bare is, is judged by `origin` instead, because that is where the pipeline delivers; a repository with no network origin publishes nothing and counts as private.
+A local destination, such as a mirror or staging bare, is judged by `origin` instead, because that is where its work is headed; a repository with no network origin publishes nothing and counts as private.
 A `github.com` repository is asked `gh api repos/<owner>/<name> --jq .visibility`, and only `private` or `internal` makes it private.
 Any other answer, a failed lookup, and every other host are **unverifiable**, and refuse exactly as public does.
 The lookup only runs when there is a finding, so a clean push pays nothing for it.
@@ -468,11 +468,12 @@ What a new branch excludes comes from the destination's own advertisement - one 
 Until 2026-09-02 it came from remote-tracking refs instead, which a push by URL does not have at all, so that 27.6s shape was paid on **every** first delivery push of every PR branch rather than only on a genuinely fresh destination, and a fork's first pipeline push was refused over inherited upstream commits its destination was already serving.
 A sha we do not have is not excluded, and an `ls-remote` that fails falls back to the old, wider range: both errors scan more, never less.
 The ask costs one round trip on a new-branch push and nothing at all on any other - 1.32-1.45s to github.com from here, three runs on 2026-09-02, against the 27.6s full-history scan it replaces on every first delivery push.
-Pushes to the pipeline's staging bare under `~/.no-mistakes/repos/`, which starts empty and so advertises nothing, additionally exclude everything any remote already holds - what has to be caught there is work no remote has ever seen, and the gate's own delivery push re-scans the rest against the real destination.
+No destination path narrows that range.
+Until 2026-12-07 a push into the no-mistakes pipeline's staging bares under `~/.no-mistakes/repos/` also excluded everything any remote held; the pipeline was retired that day and the exemption with it, so an empty bare there is scanned in full like any other, which `.ci/gitleaks/test-pre-push.sh` (N7) and `test-global-hooks.sh` (12b) pin.
 
-## What a refusal looks like mid-pipeline
+## What a refusal looks like
 
-no-mistakes pushes with plain `git push <remote> HEAD:<ref>` and no `--no-verify` (`internal/git/git.go`, `internal/pipeline/steps/common_exec.go`), so a refusal fails the `push` step and git's stderr - the hook's own message - comes back with it:
+A tool that pushes with plain `git push <remote> HEAD:<ref>` and no `--no-verify` fails its push step on a refusal, and git's stderr - the hook's own message - comes back with it:
 
 ```text
 gitleaks-pre-push: secrets found in the commits being pushed. Push refused.
