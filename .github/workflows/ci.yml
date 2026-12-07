@@ -236,12 +236,32 @@ jobs:
           fi
           python3 "$check" --repo "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --head "$HEAD_SHA"
 
+  # The gate runner over .github/gates.toml, blocking: a row with no
+  # shadow_since folds as FAIL when red and exits 1; a row still in shadow
+  # folds as `shadow` and never fails this job. gate-shadow.yml keeps the
+  # records for the rows still in shadow.
+  gate-runner:
+    name: gate runner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The base of the change must be present for the selector's diff.
+          fetch-depth: 0
+      - name: Run and fold the registry
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '0000000000000000000000000000000000000000' }}
+        run: |
+          python3 run/gate.py run --base "$BASE_SHA" --store "$RUNNER_TEMP/gates"
+          python3 run/gate.py fold --base "$BASE_SHA" --store "$RUNNER_TEMP/gates"
+
   # The one status the branch ruleset requires. It always runs, and it passes
   # only when every job above succeeded. Every job in this workflow must be
   # listed in `needs`; .ci/test-checks-verdict.sh fails when one is not.
   checks:
     name: checks
-    needs: [shell, python, secrets, gates-proof, record-approval]
+    needs: [shell, python, secrets, gates-proof, record-approval, gate-runner]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
