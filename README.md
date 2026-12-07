@@ -17,6 +17,7 @@ The checks that stand between a commit and a public push: a gitleaks pre-push ho
 | `run/tool-gates.py`, `policy/` | The pinned-tool gates (zizmor, actionlint, offline OSV-Scanner) and the gates-owned configuration they read instead of the tree's; see "The tool rows". |
 | `run/ui-gates.py`, `run/ui-gates.mjs` | The UI rows: axe accessibility and Linux pixel baselines in a pinned Chromium; see "The UI rows". |
 | `run/pr-text.py` | The pull request text scan over a title and body read as JSON on stdin; see "The text rows". |
+| `run/pr-conventions.py` | The pull request convention: title, body and head branch, read from a `pull_request` event; see "The convention rows". |
 | `run/scratch-guard.py` | The scratch guard, which runs a gate or suite and refuses a file it left behind outside its own `TMPDIR`; see "The scratch rows". |
 | `run/change-gates.py` | The contract, migration and fact rows over a change, read from a caller's `.github/changes.toml`; see "The change rows". |
 | `run/review.py` | The review rows: a finder session on a model other than the author's, then a verifier pass that must reproduce each blocking finding before it blocks, each seat within its token and time budget, with a Haiku router checked by a rule floor and a veto rule that settles disagreement; see "The review rows". |
@@ -878,7 +879,57 @@ shadow_since = 2026-10-19
 ```
 
 Five registry rows (`pr-text-slop`, `pr-text-em-dash`, `pr-text-attribution`, `pr-text-home-path`, `pr-text-security-marker`) prove the script by execution, one per rule class, under the surface "Pull request text"; `run/permissions-diff.py` protects them by id, in `SECURITY_ROWS`.
-No workflow runs the script: fetching the text needs a step with `pull-requests: read`, which is the maintainer's weekly batch.
+No workflow runs the script on its own, since `run/pr-conventions.py` runs it from the event payload ("The convention rows"): fetching the text needs a step with `pull-requests: read`, which is the maintainer's weekly batch.
+
+## The convention rows
+
+`run/pr-conventions.py EVENT.json` judges a pull request's title, body and head branch, read from the `pull_request` event the runner holds at `$GITHUB_EVENT_PATH`.
+It reads nothing else and fetches nothing, so it needs no token scope beyond the `contents: read` the shadow job already has.
+Its docstring owns the rules and the exit statuses (0 clean or not a pull request, 1 a finding, 2 could not decide).
+
+| Part | Rule | Where the rule is written |
+| --- | --- | --- |
+| title | `<type>(<scope>)!: <subject>`, type one of `fix`, `feat`, `docs`, `chore`, `deps`, `ci`, `test`, `perf`, `refactor`, at most 72 characters, no trailing period | `~/STANDARDS.md`, "Commits"; a squash merge makes the title the commit subject |
+| body | every required section of `.github/PULL_REQUEST_TEMPLATE.md` once, in order, filled, a fenced block where the template has one, no template comment or `{{field}}` left in the prose; then `run/pr-text.py` on title and body | `repo-standard body pr` |
+| branch | `<type>/<lowercase-slug>`, type one of the commit types plus `build`, `revert` and `security` | `repo-standard branches` |
+
+The template is this checkout's own, at the locked gates commit, not the pull request's, so a change cannot loosen the check by editing its template.
+The body rules are a copy of `repo-standard`'s, which no caller's runner can read; on 2026-12-08 both decided the same for all 20 open pull requests the body rules apply to.
+
+**Bots** are known by login and numeric id together, so a look-alike account or a borrowed branch name exempts nothing, and each is still held to what it controls:
+
+| Author | Head | Checked | Not checked |
+| --- | --- | --- | --- |
+| `dependabot[bot]`, 49699333 | any | the title's type, which `dependabot.yml`'s `commit-message` sets; the head under `dependabot/` | the body, generated release notes; the title's length |
+| `github-actions[bot]`, 41898282 | `release-please--` | the title's type | the body and the title's length, both release-please's |
+| `run/bump-identity` | `gates-lock/` | the title, the head `gates-lock/<12 hex>`, `run/pr-text.py` on the body | the template sections, since `bin/gates.py` writes the body |
+
+release-please opens its pull request with the workflow token, so its author is `github-actions[bot]`, and the head narrows that identity to release-please.
+`bin/gates.py` opens bump pull requests as the builder App, the same identity as every agent pull request, so the `gates-lock/` head is what tells a bump from an agent's change.
+
+**The row** runs in shadow in this repository's `.github/gates.toml`:
+
+```toml
+[[gate]]
+id = "pr-conventions"
+inputs = ["**"]
+tools = { pull-request = 'git hash-object "$GITHUB_EVENT_PATH"' }
+run = 'python3 "$GATES_DIR/run/pr-conventions.py" "$GITHUB_EVENT_PATH"'
+shadow_since = 2026-12-08
+```
+
+The event is not in the tree, so its digest is a tool probe and enters the key; `.ci/test-pr-conventions.py` shows a pass followed by a fresh fail on one tree when only the event changed, folded as `shadow`.
+Outside a workflow the variable is unset, the probe fails and the runner records an `error`, never a pass.
+`gate-shadow.yml` runs on `opened`, `synchronize` and `reopened`, so an edit of the title or body alone is judged at the next push; promotion needs a caller that also runs on `edited`.
+Four registry rows (`pr-conventions-title`, `pr-conventions-body`, `pr-conventions-branch`, `pr-conventions-dependabot`) prove the script by execution.
+
+**Against the open pull requests** on 2026-12-08, 49 readable across 14 repositories, the row would report 6 red:
+
+- three Dependabot titles typed `build`, which the type list does not hold, so their `dependabot.yml` prefix is the fix;
+- one agent title of 73 characters;
+- two pull requests on `claude/` and `fm/` branches with none of the template's sections, one of them also titled at 76 characters.
+
+The other 43 pass: 18 Dependabot, 4 release-please and 4 bump pull requests under their exemptions, and 17 agent or owner pull requests under every rule.
 
 ## The scratch rows
 
