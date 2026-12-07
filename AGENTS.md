@@ -14,9 +14,9 @@ This file is the project's committed home for project-intrinsic agent knowledge:
   From a private repository that checkout answers `Not Found` with the caller's token (measured 2026-09-16), so the bootstraps need this repository to be public for any other repository to use them.
 - **Every `run/` script runs on the runner as `bash -e`, so its contract test runs it with `bash -e`.**
   Under `-e` a failing command substitution aborts on the assignment, so an `rc=$?` on the following line never runs, and a `grep` that matches nothing takes the step down under `pipefail`.
-- **`.gitleaks.toml`, `.githooks/pre-push` and `system-maintenance/git-hooks/commit-msg` (synced as `.githooks/commit-msg`) are compared byte for byte with gates at the locked commit, not by digest.**
+- **`.gitleaks.toml`, `.githooks/pre-push`, and `commit-msg` and `pre-commit` of `system-maintenance/git-hooks/` (synced into `.githooks/`) are compared byte for byte with gates at the locked commit, not by digest.**
   Changing any of them means re-running `.ci/gitleaks/sync.sh` over every clone that tracks `main`, or those callers go red on their next pull request; a locked caller moves its copies with its lock.
-  A caller extends the hook through a tracked, executable `.githooks/pre-push.local` (absent here), never by editing its copy; `system-maintenance/git-hooks/README.md` owns the contract.
+  A caller extends the hook through a tracked, executable `.githooks/pre-push.local` (absent here) or `.githooks/pre-commit.local` (absent here), never by editing its copy; `system-maintenance/git-hooks/README.md` owns the contract.
 - **`system-maintenance/git-hooks/README.md` owns the machine-wide hook design; read it before changing a rule, an exemption or the scope.**
 - **`gitleaks git` exits 0 and reports "no leaks found" when it scanned nothing, and counts only commits it read a patch from.**
   `.githooks/pre-push` refuses a scan that counts fewer commits than its own `rev-list`; `.ci/gitleaks/test-pre-push.sh` pins that.

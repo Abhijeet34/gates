@@ -6,7 +6,7 @@ The checks that stand between a commit and a public push: a gitleaks pre-push ho
 
 | Path | What it is |
 | --- | --- |
-| `.githooks/pre-push`, `.gitleaks.toml` | The repository-local secret gate and the canonical rules. Callers also receive `system-maintenance/git-hooks/commit-msg` as `.githooks/commit-msg`. Callers carry byte copies, distributed by `.ci/gitleaks/sync.sh`, and extend the gate through a tracked, executable `.githooks/pre-push.local`, which it runs last. |
+| `.githooks/pre-push`, `.gitleaks.toml` | The repository-local secret gate and the canonical rules. Callers also receive `system-maintenance/git-hooks/commit-msg` and `pre-commit` in `.githooks/`, and extend `pre-commit` through `.githooks/pre-commit.local`. Callers carry byte copies, distributed by `.ci/gitleaks/sync.sh`, and extend the gate through a tracked, executable `.githooks/pre-push.local`, which it runs last. |
 | `system-maintenance/git-hooks/` | The machine-wide hooks deployed to `~/.git-hooks` by `install.sh`, including the watermark, exposure and signature gates, which its pre-push runs concurrently. Its `README.md` owns the design and the measurements. |
 | `.github/workflows/shared-*.yml` | Reusable workflows: `secret-scan`, `watermark-scan`, `dependency-advisories`, `guard-generated-files`, `instruction-truth`, `fakes-smoke`, `gate-shadow`. Each is a bootstrap; see "Pinning". |
 | `run/` | What each bootstrap runs from the locked gates commit: `lock.sh`, which decides that commit, and one script per gate. |
@@ -63,7 +63,7 @@ A pinned `uses:` therefore needs a writer that already holds workflow write, suc
 A reusable workflow runs in the caller's checkout with the caller's token, so a caller grants whatever the workflow reads: `shared-dependency-advisories.yml` needs `vulnerability-alerts: read` plus the `contents: read` its pull-request dependency compare uses.
 The advisories judge counts an alert as fixed by a pull request when the dependency compare shows the package removed with that GHSA, at the alert's own manifest and adding no version still carrying it.
 For an alert filed against a `package.json`, whose npm changes the compare lists under the lockfile only, a `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock` or `pnpm-lock.yaml` in the same directory stands in; a lockfile in another directory, or any other manifest type, gets no such credit (measured 2026-10-25 on pointback PR 139).
-`shared-secret-scan.yml` compares `.gitleaks.toml`, `.githooks/pre-push` and `.githooks/commit-msg` byte for byte with this repository at the locked commit, so a caller whose synced copy has drifted fails until `.ci/gitleaks/sync.sh <clone>` is re-run.
+`shared-secret-scan.yml` compares `.gitleaks.toml`, `.githooks/pre-push`, `.githooks/commit-msg` and `.githooks/pre-commit` byte for byte with this repository at the locked commit, so a caller whose synced copy has drifted fails until `.ci/gitleaks/sync.sh <clone>` is re-run.
 Every gate runs from a checkout of this repository, never from the caller's tree, so a caller carries no copy of a scanner and a copy it does carry is never the one run.
 
 ## Pinning

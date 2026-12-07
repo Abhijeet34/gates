@@ -94,11 +94,11 @@ suite = "secrets"
 command = "run/secret-scan/verify.sh"
 red = '''
 mkdir .githooks && cp "$ROOT/.gitleaks.toml" . && cp "$ROOT/.githooks/pre-push" .githooks/
-cp "$ROOT/system-maintenance/git-hooks/commit-msg" .githooks/ && echo '# local edit' >> .githooks/pre-push
+cp "$ROOT/system-maintenance/git-hooks/commit-msg" "$ROOT/system-maintenance/git-hooks/pre-commit" .githooks/ && echo '# local edit' >> .githooks/pre-push
 '''
 clean = '''
 mkdir .githooks && cp "$ROOT/.gitleaks.toml" . && cp "$ROOT/.githooks/pre-push" .githooks/
-cp "$ROOT/system-maintenance/git-hooks/commit-msg" .githooks/
+cp "$ROOT/system-maintenance/git-hooks/commit-msg" "$ROOT/system-maintenance/git-hooks/pre-commit" .githooks/
 '''
 # The tree under proof stands in for the gates checkout the copies are compared with.
 run = 'GATES_DIR="$ROOT" bash -e "$GATE"'
@@ -277,12 +277,12 @@ suite = "shell"
 command = ".ci/gitleaks/sync.sh"
 red = '''
 git init -q -b main caller && mkdir caller/.githooks && git -C caller config core.hooksPath .githooks
-cp "$ROOT/.gitleaks.toml" caller/ && cp "$ROOT/.githooks/pre-push" "$ROOT/system-maintenance/git-hooks/commit-msg" caller/.githooks/
+cp "$ROOT/.gitleaks.toml" caller/ && cp "$ROOT/.githooks/pre-push" "$ROOT/system-maintenance/git-hooks/commit-msg" "$ROOT/system-maintenance/git-hooks/pre-commit" caller/.githooks/
 echo '# local edit' >> caller/.githooks/commit-msg
 '''
 clean = '''
 git init -q -b main caller && mkdir caller/.githooks && git -C caller config core.hooksPath .githooks
-cp "$ROOT/.gitleaks.toml" caller/ && cp "$ROOT/.githooks/pre-push" "$ROOT/system-maintenance/git-hooks/commit-msg" caller/.githooks/
+cp "$ROOT/.gitleaks.toml" caller/ && cp "$ROOT/.githooks/pre-push" "$ROOT/system-maintenance/git-hooks/commit-msg" "$ROOT/system-maintenance/git-hooks/pre-commit" caller/.githooks/
 '''
 run = 'bash "$GATE" --check caller'
 finding = "DRIFT caller/.githooks/commit-msg: differs from canonical"

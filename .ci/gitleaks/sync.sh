@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Push the canonical secret-scan config, pre-push hook and commit-msg hook out to a sibling
+# Push the canonical secret-scan config, pre-push, commit-msg and pre-commit hooks out to a sibling
 # repository, or report drift.
 #
 #   .ci/gitleaks/sync.sh <repo> [<repo> ...]           install or update
 #   .ci/gitleaks/sync.sh --check <repo> [<repo> ...]   report drift, exit 1 if any
-#   .ci/gitleaks/sync.sh --digest [config|hook|commit-msg]  print a canonical digest
+#   .ci/gitleaks/sync.sh --digest [config|hook|commit-msg|pre-commit]  print a canonical digest
 #
 # A caller's CI compares its copies byte for byte with gates checked out at
 # the commit its .github/gates.lock names (run/secret-scan/verify.sh), so a
@@ -23,21 +23,25 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P) || exit 2
 CONFIG="$ROOT/.gitleaks.toml"
 HOOK="$ROOT/.githooks/pre-push"
 # core.hooksPath=.githooks replaces the global hooks directory, so without its
-# own copy here the attribution refusal in commit-msg never runs in a caller.
+# own copy here the attribution refusal in commit-msg never runs in a caller,
+# nor the YubiKey notice in pre-commit.
 COMMIT_MSG="$ROOT/system-maintenance/git-hooks/commit-msg"
+PRE_COMMIT="$ROOT/system-maintenance/git-hooks/pre-commit"
 
 digest() { shasum -a 256 "$1" | cut -d' ' -f1; }
 
 [ -r "$CONFIG" ] || { echo "sync: cannot read $CONFIG" >&2; exit 2; }
 [ -x "$HOOK" ] || { echo "sync: $HOOK is missing or not executable" >&2; exit 2; }
 [ -x "$COMMIT_MSG" ] || { echo "sync: $COMMIT_MSG is missing or not executable" >&2; exit 2; }
+[ -x "$PRE_COMMIT" ] || { echo "sync: $PRE_COMMIT is missing or not executable" >&2; exit 2; }
 
 if [ "${1:-}" = "--digest" ]; then
     case "${2:-config}" in
         config) digest "$CONFIG" ;;
         hook)   digest "$HOOK" ;;
         commit-msg) digest "$COMMIT_MSG" ;;
-        *) echo "sync: --digest takes 'config', 'hook' or 'commit-msg', not '$2'" >&2; exit 2 ;;
+        pre-commit) digest "$PRE_COMMIT" ;;
+        *) echo "sync: --digest takes 'config', 'hook', 'commit-msg' or 'pre-commit', not '$2'" >&2; exit 2 ;;
     esac
     exit 0
 fi
@@ -68,7 +72,7 @@ for target in "$@"; do
     # that would only ever report a false drift.
     [ "$(cd "$target" && pwd -P)" = "$ROOT" ] && continue
 
-    for pair in "$CONFIG:.gitleaks.toml" "$HOOK:.githooks/pre-push" "$COMMIT_MSG:.githooks/commit-msg"; do
+    for pair in "$CONFIG:.gitleaks.toml" "$HOOK:.githooks/pre-push" "$COMMIT_MSG:.githooks/commit-msg" "$PRE_COMMIT:.githooks/pre-commit"; do
         src="${pair%%:*}" rel="${pair#*:}"
         dst="$target/$rel"
         if [ "$CHECK" = 1 ]; then

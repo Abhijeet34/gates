@@ -14,7 +14,7 @@ LOCK=.github/gates.lock
 # The one app whose `checks` run counts: GitHub Actions itself.
 ACTIONS_APP_ID=15368
 # What a lock bump may touch: the lock and the copies .ci/gitleaks/sync.sh writes.
-BUMP_PATHS=".github/gates.lock .gitleaks.toml .githooks/pre-push .githooks/commit-msg"
+BUMP_PATHS=".github/gates.lock .gitleaks.toml .githooks/pre-push .githooks/commit-msg .githooks/pre-commit"
 MAIN=refs/gates-lock/main
 
 fail() {

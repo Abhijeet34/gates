@@ -22,6 +22,7 @@ canonical() { # caller-path gates-path
 canonical .gitleaks.toml .gitleaks.toml
 canonical .githooks/pre-push .githooks/pre-push
 canonical .githooks/commit-msg system-maintenance/git-hooks/commit-msg
+canonical .githooks/pre-commit system-maintenance/git-hooks/pre-commit
 
 # Content alone is not the gate. git skips a hook that is not
 # executable and says nothing about it, so a byte-perfect hook
@@ -34,8 +35,10 @@ if [ -r .githooks/pre-push ] && [ ! -x .githooks/pre-push ]; then
   echo "::error::.githooks/pre-push is not executable, so git will never run it. chmod +x and commit the mode." >&2
   rc=1
 fi
-if [ -r .githooks/commit-msg ] && [ ! -x .githooks/commit-msg ]; then
-  echo "::error::.githooks/commit-msg is not executable, so git will never run it. chmod +x and commit the mode." >&2
-  rc=1
-fi
+for hook in commit-msg pre-commit; do
+  if [ -r ".githooks/$hook" ] && [ ! -x ".githooks/$hook" ]; then
+    echo "::error::.githooks/$hook is not executable, so git will never run it. chmod +x and commit the mode." >&2
+    rc=1
+  fi
+done
 exit $rc

@@ -59,6 +59,8 @@ cp .githooks/pre-push "$caller/.githooks/pre-push"
 chmod +x "$caller/.githooks/pre-push"
 cp system-maintenance/git-hooks/commit-msg "$caller/.githooks/commit-msg"
 chmod +x "$caller/.githooks/commit-msg"
+cp system-maintenance/git-hooks/pre-commit "$caller/.githooks/pre-commit"
+chmod +x "$caller/.githooks/pre-commit"
 
 gate() { # name expected-rc substring-the-output-must-contain (or -)
     local name="$1" want="$2" must="$3" got ok=1
@@ -116,6 +118,17 @@ gate 'a caller with no commit-msg hook at all fails' 1 '.githooks/commit-msg is 
 mv "$caller/.githooks/commit-msg.away" "$caller/.githooks/commit-msg"
 gate 'restoring the canonical commit-msg passes again' 0 -
 
+printf '\n# drift\n' >>"$caller/.githooks/pre-commit"
+gate 'a drifted pre-commit hook fails, naming the file' 1 '.githooks/pre-commit has DRIFTED'
+cp system-maintenance/git-hooks/pre-commit "$caller/.githooks/pre-commit"
+chmod -x "$caller/.githooks/pre-commit"
+gate 'a pre-commit hook that is not executable fails' 1 '.githooks/pre-commit is not executable'
+chmod +x "$caller/.githooks/pre-commit"
+mv "$caller/.githooks/pre-commit" "$caller/.githooks/pre-commit.away"
+gate 'a caller with no pre-commit hook at all fails' 1 '.githooks/pre-commit is missing'
+mv "$caller/.githooks/pre-commit.away" "$caller/.githooks/pre-commit"
+gate 'restoring the canonical pre-commit passes again' 0 -
+
 # The half that already existed must survive the rewrite that added the other.
 printf '\n# drift\n' >>"$caller/.gitleaks.toml"
 gate 'a drifted .gitleaks.toml still fails' 1 '.gitleaks.toml has DRIFTED'
@@ -130,6 +143,7 @@ moved="$workdir/gates-moved"
 mkdir -p "$moved/.githooks" "$moved/system-maintenance/git-hooks"
 cp .githooks/pre-push "$moved/.githooks/pre-push"
 cp system-maintenance/git-hooks/commit-msg "$moved/system-maintenance/git-hooks/commit-msg"
+cp system-maintenance/git-hooks/pre-commit "$moved/system-maintenance/git-hooks/pre-commit"
 { cat "$CONFIG"; printf '\n# a later release\n'; } >"$moved/.gitleaks.toml"
 GATES="$moved" gate 'copies canonical at one commit fail against a checkout at another' 1 '.gitleaks.toml has DRIFTED'
 rm "$moved/.gitleaks.toml"
