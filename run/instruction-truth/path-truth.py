@@ -31,7 +31,12 @@ FILE_EXTENSION = re.compile(
 )
 ANY_EXTENSION = re.compile(r"[^/.]\.[A-Za-z][A-Za-z0-9]{0,5}$")
 SHAPE = re.compile(r"^[A-Za-z0-9_.@+-]+(/[A-Za-z0-9_.@+-]+)*/?$")
-SYNCED_FROM_GATES = {".gitleaks.toml", ".githooks/pre-push", ".githooks/commit-msg", ".githooks/pre-commit"}
+SYNCED_FROM_GATES = {
+    ".gitleaks.toml",
+    ".githooks/pre-push",
+    ".githooks/commit-msg",
+    ".githooks/pre-commit",
+}
 
 
 def candidate(span):
