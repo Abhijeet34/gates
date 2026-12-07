@@ -21,7 +21,6 @@ The checks that stand between a commit and a public push: a gitleaks pre-push ho
 | `run/change-gates.py` | The contract, migration and fact rows over a change, read from a caller's `.github/changes.toml`; see "The change rows". |
 | `run/slop-rules.py` | The shadow slop rows (source-text assertions, symbol truth, whole-file writes in place and the deterministic UI rules of STANDARDS) over a change; see "The slop rows". |
 | `run/fakes.py` | The fake rows: test doubles a caller's `.github/fakes.toml` does not declare, declared fakes with no real counterpart, fakes past their freshness or drifted, and the GitHub record-and-compare and daily real smoke; see "The fake rows". |
-| `run/mutation.py` | The mutation rows: a mutant of a change's lines that no test kills, with a full run when the change deletes or weakens a test; see "The mutation rows". |
 | `run/review.py` | The review rows: a finder session on a model other than the author's, then a verifier pass that must reproduce each blocking finding before it blocks, each seat within its token and time budget, with a Haiku router checked by a rule floor and a veto rule that settles disagreement; see "The review rows". |
 | `run/corpus.py`, `corpus/` | The seeded corpus for the design, licence and release reviews and the runner that counts what a review row catches and what it flags on it; see "The seeded corpus". |
 | `run/lens-eval.py`, `corpus/lens/` | The role lenses: `kind = "lens"` rows a routed review assigns to its finders, the thirteen seed rows, and the ablation eval that measures each lens with and without itself; see "The role lenses". |
@@ -999,7 +998,7 @@ No workflow calls it: `BASE_SHA` and a `.github/changes.toml` come from a caller
 
 `run/slop-rules.py ROW [--base B] [root]` holds one change to the slop a tree alone can answer.
 With `--base` a row judges what `git diff B...HEAD` added, so a stale line already on the base is not the change's; without it, every file under `root`.
-The changed paths come from `git diff --raw -z`, and the added lines from the patch, paired by order, because a patch header quotes a name with a quote or a backslash and pads one with a space; `run/fakes.py` and `run/mutation.py` read a change through the same function.
+The changed paths come from `git diff --raw -z`, and the added lines from the patch, paired by order, because a patch header quotes a name with a quote or a backslash and pads one with a space; `run/fakes.py` reads a change through the same function.
 Its docstring owns the rules and the exit statuses (0 nothing to name, 1 a finding, 2 could not decide), and each finding is one line, `slop-rules: tests: path:LINE: what`.
 Eight rows, each a registry entry and a row of a caller's `.github/gates.toml` in shadow and `scoped`, so that a change to a path the row does not name does not select it.
 
@@ -1101,7 +1100,7 @@ No workflow calls it: `BASE_SHA` comes from a caller, and a step is the maintain
 `run/fakes.py undeclared|counterpart|stale|compare [--base B] [--today D] [root]` holds a repository's test doubles to what it declares in `.github/fakes.toml`.
 Its docstring owns the exit statuses (0 nothing to name, 1 a finding, 2 could not decide, with a typed `refused (TYPE)` line), and each finding is one line, `fakes: ROW: ...`.
 It is the first slice of the factory plan's real-tests row (r5, "P3a-RT"): the declaration, the fake lint and the stale-fake refusal.
-Mutation proof on changed code is the second slice (see "The mutation rows"), and GitHub record-and-compare with a daily real smoke the third ("Record and compare", below).
+GitHub record-and-compare with a daily real smoke is the third ("Record and compare", below); the second, mutation proof on changed code, was deleted on 2026-12-07 because no repository registered it.
 
 **What this replaces.**
 The sandbox report's task W8 (s1, section 9) was one real-tests policy task: a `fakes.toml` registry, a weekly contract or record-and-compare check per fake, a census gate that flags a new unregistered mock, and a seeded-defect proof per test, accepted when the census gate fails on a new `jest.mock` and a drifted fake fails its weekly check.
@@ -1293,127 +1292,6 @@ jobs:
   smoke:
     uses: Abhijeet34/gates/.github/workflows/shared-fakes-smoke.yml@<40-hex commit> # vN
 ```
-
-## The mutation rows
-
-`run/mutation.py rust|typescript --base B [--dir D] [--in-place] [root]` is the second slice of the factory plan's real-tests row (r5, "P3a-RT"): mutation proof on changed code through cargo-mutants `--in-diff` and Stryker `--incremental`, with a full run whenever a change deletes tests.
-Its docstring owns the exit statuses (0 pass, 1 a mutant survived, 2 could not decide, with a typed `refused (TYPE)` line), and each finding is one line, `mutation: survived: FILE:LINE:COL: ...`.
-GitHub record-and-compare and the daily real smoke are the third (see "The fake rows").
-
-**What it judges.**
-A mutant counts when it touches a line `git diff B...HEAD` adds or rewrites under D: cargo-mutants filters by `--in-diff`, and Stryker by `--mutate FILE:A-B` per changed range.
-Stryker 10.0.0's `--incremental` report also carries reused mutants outside `--mutate` (measured 2026-10-19 on the fixture: a range holding one blank line tested 0 mutants and reported 7), so the row keeps only the mutants whose span touches a changed line.
-A survivor is cargo-mutants' `MissedMutant`, or Stryker's `Survived` or `NoCoverage`; a timeout counts as killed, as Stryker scores it, and a mutant that does not compile is not counted.
-Rust test code is never mutated by cargo-mutants, and the TypeScript row mutates `.ts`, `.tsx`, `.mts` and `.cts` files that are not tests, fixtures, declarations or `*.config.*`.
-A run that tested no mutant proves nothing, so when the change adds a line of code (not blank, not a comment and, in Rust, before the file's first `#[cfg(test)]`) and the tool still tested zero mutants, the row is `refused (nothing-mutated)`; a change with no such line, such as a comment or an added assertion, mutates nothing and passes with "nothing to mutate".
-The full run applies the same refusal when it tests none.
-
-**Deleting or weakening a test.**
-`--in-diff` matches only code under test, so a change that removes an assertion and touches no source mutates nothing and passes (r4, section 5).
-The row counts three markers in each changed test file at the merge base and at HEAD, following renames, and runs every mutant under D when a count moves the wrong way:
-
-| Language | Files counted | Tests | Assertions | Skips (a rise weakens) |
-| --- | --- | --- | --- | --- |
-| Rust | every `.rs` file, since tests sit beside the code | `#[test]`, `#[tokio::test]` and any `#[path::test]`, `#[rstest]`, `#[test_case]` | `assert!`, `assert_eq!`, `assert_ne!`, `assert_matches!`, their `debug_` forms, `#[should_panic]` | `#[ignore]` |
-| TypeScript | test files by the rule `run/slop-rules.py` uses, in `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs` | `it(`, `test(` and their `.each`, `.concurrent`, `.sequential`, `.fails`, `.only` forms | `expect(`, `expect.soft(`, `assert(`, `assert.equal(`, `expectTypeOf(` | `.skip`, `.todo`, `.only`, `.skipIf`, `.runIf`, `xit(`, `xtest(`, `xdescribe(` |
-
-Counts rather than removed lines, because a moved or reformatted test removes and re-adds the same line; per file, so a deleted test cannot hide behind a test added elsewhere; a deleted test file counts as zero.
-What it misses: an assertion replaced by a weaker one (`assert_eq!(x, 5)` to `assert!(true)`) keeps every count, and a marker in a comment is counted like code.
-A test moved between files reads as a deletion and costs a full run, never a wrong verdict.
-
-In the full run a survivor is named unless the same mutant also survived at the merge base, which the row checks by running again on an export of the base, matched by file, function or mutator, replacement and the original source text.
-A mutant of new code has no base counterpart and is named, as in the diff run.
-Without that, a test-only change would be charged every survivor the repository already had: on gh-axi, removing one `expect` gave 4,217 survivors at HEAD, all of them alive at the base too, so the row named none.
-
-**Pins.**
-
-| Tool | Pin | Where the pin lives | Checked by |
-| --- | --- | --- | --- |
-| cargo-mutants | 27.1.0 (the latest release, 2026-06-02) | `PINS` in `run/mutation.py` | `cargo mutants --version` before every run |
-| Stryker (`@stryker-mutator/core`) | 10.0.0 (the latest, 2026-08-14; 9.6.1 is the one before) | the same, and the caller's `package.json` as an exact devDependency | the version in `node_modules/@stryker-mutator/core/package.json` |
-| `@stryker-mutator/vitest-runner` | 10.0.0 | the same | its `package.json` the same way |
-
-A missing tool is `missing-tool` and any other version is `wrong-version`, never a pass.
-Stryker runs from the caller's own `node_modules`, because its vitest runner loads vitest from where it is installed: a copy installed beside the gate would pull in a vitest of its own.
-The vitest runner is the only one supported because every TypeScript caller that has tests runs vitest (gh-axi, tasks-axi, quota-axi and chrome-devtools-axi, read 2026-10-19); Stryker 10 needs Node 22 or later.
-
-```bash
-cargo install --locked cargo-mutants@27.1.0
-npm install -D -E @stryker-mutator/core@10.0.0 @stryker-mutator/vitest-runner@10.0.0   # pnpm add -D -E for a pnpm caller
-```
-
-`cargo-mutants-x86_64-unknown-linux-gnu.tar.gz` from the v27.1.0 release has sha256 `dfe6dc37d0342c891d2829b5a695aa57c2d0edecef7e7d0399a30cc6e206411e` (read 2026-10-19), which a runner can verify instead of compiling.
-Stryker's incremental file is kept at `node_modules/.cache/gates-mutation/stryker-incremental.json`, because its default `reports/` is untracked litter in a caller that does not ignore it (gh-axi does not).
-
-**A crate that builds from outside its directory.**
-cargo-mutants copies D and builds the copy, so a build script that reads a file outside D or an untracked one fails its unmutated baseline.
-quoth's does both: tauri-build reads `../out`, `../../../docs/SECURITY.md` and the gitignored whisper sidecar, and the row refused `baseline-failed` after 175 s.
-`--in-place` passes cargo-mutants' own flag, which mutates the checkout and restores each file; a run killed mid-mutant leaves that mutant in the tree, so it belongs on a disposable checkout such as a CI job's.
-A full run in place still builds the base from an export holding only tracked files, so on quoth it would refuse `baseline-failed` too.
-
-**Measured** on this machine (arm64 macOS, 2026-10-19), against the two budgets the row could run under: the 10-second pre-push budget (r5, the advisory row) and the 5-minute CI budget l1 sets for this check (10.3).
-
-| Run | Mutants | Survived | Wall time |
-| --- | --- | --- | --- |
-| quoth 4916d48, diff, default copy | (baseline failed) | | 175 s, `baseline-failed` |
-| quoth 4916d48, diff, `--in-place`, cold target | 2 tested of 5 found | 1 | 429 s |
-| the same, warm target | 2 | 1 | 267 s |
-| gh-axi 6e1dcf4 (32 source lines added, 30 removed), diff | 174 | 29 | 22 s, then 11 to 12 s reusing the incremental file |
-| gh-axi dc52d29 (159 source lines added, 40 removed), diff | 161 | 22 | 14 s |
-| gh-axi, one `expect` removed, full run at HEAD and base | 7,835 | 4,217, all also at the base | 627 s |
-| quoth, full run | 3,917 found by `--list` | not run | |
-| the fixtures, `.ci/test-mutation.py --real` | 2 to 10 per case | | 2.0 to 13.4 s per case |
-
-Neither row fits pre-push: the smallest real change took 11 s on gh-axi and 267 s on quoth, whose every mutant runs the crate's whole test suite.
-Both are PR-time rows.
-The diff path fits the 5-minute budget on both callers measured, quoth's with 33 s to spare warm and not at all cold; the full path does not fit it on either, 627 s on gh-axi, and on quoth 3,917 mutants at about 90 s each (267 s held a baseline and 2 mutants), some 98 hours.
-l1 runs the full set weekly in the scheduled tier (10.3); whether a test-deleting change waits for that or pays a full run at PR time is the maintainer's to decide, and the figures are the input.
-The quoth survivor is real: 4916d48 keeps the sidecar's token out of `WhisperStatus`'s `Debug` output, and replacing that `fmt` with an empty `Ok` passes every test, since an empty string leaks nothing either.
-
-**Go and Python.**
-The plan of record names cargo-mutants and Stryker only (r5, P3a-RT and its tool table), so neither language has a row here.
-The learning-loop report lists `mutmut` for Python and a seeded-defect fixture per test for shell (l1, 10.3); the plan did not carry either. No source names a tool for Go.
-
-**The rows**, in a caller's `.github/gates.toml`, in shadow until the promotion rule in `run/gate.py` lets them block, and `scoped = true` so a change to a path they do not name does not select them:
-
-```toml
-[[gate]]
-id = "mutation-rust"
-inputs = ["**/*.rs", "**/Cargo.toml", "**/Cargo.lock", ".cargo/mutants.toml"]
-scoped = true
-tools = { cargo-mutants = "cargo mutants --version", base = 'git merge-base "$BASE_SHA" HEAD' }
-run = 'python3 "$GATES_DIR/run/mutation.py" rust --base "$BASE_SHA"'
-shadow_since = 2026-10-19
-
-[[gate]]
-id = "mutation-typescript"
-inputs = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.test.js", "**/*.test.mjs", "package.json", "vitest.config.*"]
-scoped = true
-tools = { stryker = "node_modules/.bin/stryker --version", base = 'git merge-base "$BASE_SHA" HEAD' }
-run = 'python3 "$GATES_DIR/run/mutation.py" typescript --base "$BASE_SHA"'
-shadow_since = 2026-10-19
-```
-
-quoth's row adds `--dir apps/desktop/src-tauri --in-place`, and needs the frontend built and the sidecar stubbed first, as its own CI does before `cargo test`.
-The `base` probe keys the verdict on the merge base, since the same head judged against another base mutates other lines.
-A tracked file under D that differs from HEAD is refused `dirty-tree`, because the tools mutate the working tree and the verdict is recorded for HEAD.
-
-`.ci/test-mutation.py` drives the script against `.ci/fixtures/mutation/stub-tool.py`, which answers as the real tools did on the fixtures beside it, and runs the Rust row through `run/gate.py` in shadow, established and unselected.
-Six registry rows prove the script by execution on a real crate and package with that stub (`mutation-rust`, `mutation-rust-weakened`, `mutation-typescript`, `mutation-typescript-weakened`, `mutation-tool-missing`, `mutation-nothing-mutated`).
-The stub is a fake of a local binary, which l1's rule 2 allows for nothing; it stands in only where a tool is not installed: the `gates-proof` job and a bare checkout.
-`.ci/test-mutation.py --real` puts the same fixtures to cargo-mutants 27.1.0 and Stryker 10.0.0, installing the fixture package's devDependencies with npm:
-
-```bash
-python3 .ci/test-mutation.py --real
-```
-
-**In CI.**
-`ci.yml`'s `shell` job installs Node 22 and cargo-mutants (the test installs Stryker with npm), and `check_shell` runs `python3 .ci/test-mutation.py --real` when `CI` is set: a SHA-pinned `actions/setup-node` for Node 22, and a step that downloads the cargo-mutants 27.1.0 tarball and refuses it unless it has the sha256 above.
-It runs on every pull request, over the fixtures only (2 to 13 s per case).
-A full run over a real code base is not this job's: it costs 627 s on gh-axi and about 98 h on quoth, so by the maintainer's decision of 2026-10-21 a caller runs it on a weekly schedule, and at pull-request time a caller runs the diff the change touches.
-No workflow here calls `run/mutation.py` on a code base, since this repository has no Rust or TypeScript source to mutate.
-The stub keeps the cases whose answer the real tools cannot be made to give (a wrong version, a dirty tree, an exit status, the base comparison), and the gate registry's six mutation rows, which run in the `gates-proof` job where neither tool is installed.
-The stub's copy of the weak, strong, removed and added assertion cases is retired from `.ci/test-mutation.py`; the registry rows still run those inputs.
 
 ## The review rows
 
