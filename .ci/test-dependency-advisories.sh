@@ -662,7 +662,7 @@ said '  and the development copy is still counted' 'nanoid GHSA-2v37-7h3g-55p8 (
 # On 2026-12-05 GitHub reported moderate alerts on gates' default branch,
 # all in the mutation judge's development lockfile, while gates' own advisory
 # run passed: the shared defaults count a medium development alert and only warn
-# past 30 days. gates holds one npm tree, so its caller sets the strictest floor
+# past 30 days. gates then held one npm tree, so its caller sets the strictest floor
 # and the run is red whenever GitHub reports an alert. The inputs are read from
 # the caller, so what this judges is what runs.
 
