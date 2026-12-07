@@ -1264,6 +1264,89 @@ clean = '''printf '{"title": "Add a cache", "body": "Fail past 5 open alerts of 
 run = 'python3 "$GATE" < pr.json'
 finding = "pr-text: body:1: security-marker"
 
+# The pull request's title, body and head branch read from a pull_request event,
+# one rule class per row over one script; README.md, "The convention rows".
+[[gate]]
+id = "pr-conventions-title"
+surface = "Pull request text"
+gates = ["run/pr-conventions.py"]
+test = ".ci/test-pr-conventions.py"
+suite = "shell"
+command = "run/pr-conventions.py"
+red = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feature: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+clean = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+run = 'python3 "$GATE" event.json'
+finding = "pr-conventions: title: type 'feature' is not one of"
+
+[[gate]]
+id = "pr-conventions-body"
+surface = "Pull request text"
+gates = ["run/pr-conventions.py"]
+test = ".ci/test-pr-conventions.py"
+suite = "shell"
+command = "run/pr-conventions.py"
+red = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+clean = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+run = 'python3 "$GATE" event.json'
+finding = "pr-conventions: body: section 'Test plan': missing"
+
+[[gate]]
+id = "pr-conventions-branch"
+surface = "Pull request text"
+gates = ["run/pr-conventions.py"]
+test = ".ci/test-pr-conventions.py"
+suite = "shell"
+command = "run/pr-conventions.py"
+red = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "claude/a-session"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+clean = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+run = 'python3 "$GATE" event.json'
+finding = "pr-conventions: branch: 'claude/a-session' does not match"
+
+# A Dependabot pull request is judged by its title alone, and only for Dependabot's numeric id.
+[[gate]]
+id = "pr-conventions-dependabot"
+surface = "Pull request text"
+gates = ["run/pr-conventions.py"]
+test = ".ci/test-pr-conventions.py"
+suite = "shell"
+command = "run/pr-conventions.py"
+red = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "build(deps): bump ws", "body": "Release notes, not the template.", "head": {"ref": "dependabot/npm_and_yarn/ws-8.0.1"}, "user": {"login": "dependabot[bot]", "id": 49699333}}}
+EOF
+'''
+clean = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "chore(deps): bump ws", "body": "Release notes, not the template.", "head": {"ref": "dependabot/npm_and_yarn/ws-8.0.1"}, "user": {"login": "dependabot[bot]", "id": 49699333}}}
+EOF
+'''
+run = 'python3 "$GATE" event.json'
+finding = "pr-conventions: title: type 'build' is not one of"
+
 # The fork exemption: the same line passes under the header the fork policy puts on a forked file.
 [[gate]]
 id = "docs-em-dash"
