@@ -56,7 +56,7 @@ Keyed on the owner rather than a list of names because a new repository of his s
 `~/.git-hooks/pre-push-allow` extends the list, one glob per line, `#` comments allowed.
 It can only ever cause more repositories to be scanned, never fewer.
 
-### `core.hooksPath` swallows the other hooks, so `commit-msg` is synced
+### `core.hooksPath` swallows the other hooks, so `commit-msg` and `pre-commit` are synced
 
 `core.hooksPath` replaces the hooks directory outright, so a repository pointed at its own `.githooks` runs **no** global `commit-msg`, `post-checkout`, `post-commit` or `post-merge`.
 Measured 2026-08-17 with a global `commit-msg` that prints a marker: it fires before the repository sets `core.hooksPath=.githooks` and does not fire after.
@@ -65,7 +65,9 @@ The cost was the agent-attribution refusal in `commit-msg` (any vendor's `Co-aut
 `.ci/gitleaks/sync.sh` now installs this directory's `commit-msg` as `.githooks/commit-msg` beside `pre-push`, with the same comparison in `shared-secret-scan.yml` and the same `--check` drift report (missing, edited, not executable).
 A clone synced before that change shows `DRIFT ... .githooks/commit-msg: missing` until `sync.sh <clone>` is re-run.
 `post-checkout`, `post-commit` and `post-merge` are still swallowed; no gated clone uses them.
-`pre-commit` is swallowed too, so the YubiKey notice below does not reach those clones until `sync.sh` installs it.
+`pre-commit` was swallowed too, so the YubiKey notice below did not reach those clones; `sync.sh` now installs it as `.githooks/pre-commit` the same way, with the same comparison and drift report.
+A repository extends it with a tracked, executable `.githooks/pre-commit.local`, which runs only after the notice has passed and only from the repository's own copy, under the same rules as `pre-push.local` below.
+A clone synced before that change shows `DRIFT ... .githooks/pre-commit: missing` until `sync.sh <clone>` is re-run.
 
 ## The YubiKey notice: `pre-commit`
 
@@ -542,6 +544,6 @@ The opt-in networked case clones `Abhijeet34/papertrace` and is deliberately not
 - `pre-commit`, `test-pre-commit.sh` - the YubiKey notice and its suite.
 - `pushrange.py` - the pushed range the three Python gates share.
 - `test-watermark-scan.py` - the gate's own suite: a fixture per rule, each re-graded once neutralised, the three legitimate contexts, both rule files' contracts, the `clean`/`verify` verbs, and the refusal when exiftool is gone. `test-global-hooks.sh` pins the dispatch around it.
-- `.ci/gitleaks/sync.sh` - copies that hook and `.gitleaks.toml` out to the sibling repositories, and sets `core.hooksPath` there.
+- `.ci/gitleaks/sync.sh` - copies that hook, `commit-msg`, `pre-commit` and `.gitleaks.toml` out to the sibling repositories, and sets `core.hooksPath` there.
 - `.ci/gitleaks/test-pre-push.sh` - pins the scanner's own refusal behaviour, where `test-global-hooks.sh` pins the machine-wide dispatch around it.
 - `.github/workflows/shared-secret-scan.yml` - the CI backstop, and the only server-side check available on this plan.

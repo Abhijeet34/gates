@@ -20,6 +20,7 @@ SYNC="$ROOT/.ci/gitleaks/sync.sh"
 CONFIG="$ROOT/.gitleaks.toml"
 HOOK="$ROOT/.githooks/pre-push"
 COMMIT_MSG="$ROOT/system-maintenance/git-hooks/commit-msg"
+PRE_COMMIT="$ROOT/system-maintenance/git-hooks/pre-commit"
 [ -x "$SYNC" ] || { echo "test-sync: cannot execute $SYNC" >&2; exit 2; }
 
 TMP=$(mktemp -d) || exit 2
@@ -28,6 +29,11 @@ trap 'rm -rf "$TMP"' EXIT
 # Same reason as test-pre-push.sh: the fixtures must not inherit this machine's
 # core.hooksPath, and sync.sh sets that key as part of installing.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+
+# Plays `ssh-keygen -Y sign`: writes a signature for the file it is handed, so a
+# commit the hook lets through can be signed without a real key.
+printf '#!/bin/sh\nfor f; do :; done\nprintf "%%s\\n" "-----BEGIN SSH SIGNATURE-----" U1NIU0lH "-----END SSH SIGNATURE-----" >"$f.sig"\n' >"$TMP/signer"
+chmod +x "$TMP/signer"
 
 failed=0
 check() { # description expected-rc actual-rc
@@ -116,6 +122,74 @@ for target in "$TMP/checkout" "$TMP/worktree"; do
     check "--check reports a commit-msg that is not executable in a $kind" 1 $?
     chmod +x "$target/.githooks/commit-msg"
 
+    # pre-commit rides the same path, for the YubiKey notice: a commit whose
+    # signature needs an absent security key is refused before the editor. The
+    # probe is stubbed, so the bus reads empty or holds a Yubico device (0x1050).
+    sk=(-c user.name=test -c user.email=test@example.invalid -c commit.gpgsign=true -c gpg.format=ssh
+        -c "user.signingKey=key::sk-ssh-ed25519@openssh.com AAAAtest" -c "gpg.ssh.program=$TMP/signer")
+    nokey=: key='echo "    \"idVendor\" = 4176"'
+    commit() { # <probe> <message>: commits one new file as a signer of an sk key
+        printf '%s\n' "$2" >"$target/$2.txt"
+        git -C "$target" add "$2.txt"
+        GATES_YUBIKEY_PROBE=$1 git -C "$target" "${sk[@]}" commit --quiet -m "$2" 2>"$TMP/err"
+    }
+    commit "$nokey" no-key-$kind
+    check "a commit with no YubiKey attached is refused in a $kind" 1 $?
+    grep -qx 'YubiKey needed: plug in YubiKey 1 or YubiKey 2 and commit again.' "$TMP/err" && rc=0 || rc=1
+    check "the refusal tells the owner to plug in a YubiKey in a $kind" 0 "$rc"
+    git -C "$target" reset --quiet
+    commit "$key" with-key-$kind
+    check "a commit with a YubiKey attached succeeds in a $kind" 0 $?
+
+    # The repository's own pre-commit is a tracked, executable pre-commit.local,
+    # as pre-push.local is for pre-push, and runs only once the notice passed.
+    printf '#!/bin/sh\n: >"%s/own-ran"\nexit "${OWN_RC:-0}"\n' "$TMP" >"$target/.githooks/pre-commit.local"
+    chmod +x "$target/.githooks/pre-commit.local"
+    git -C "$target" add .githooks/pre-commit.local
+    rm -f "$TMP/own-ran"
+    commit "$key" own-hook-$kind
+    check "a commit with a YubiKey and the repository's own pre-commit succeeds in a $kind" 0 $?
+    [ -e "$TMP/own-ran" ] && rc=0 || rc=1
+    check "the repository's own pre-commit runs in a $kind" 0 "$rc"
+    rm -f "$TMP/own-ran"
+    commit "$nokey" own-no-key-$kind
+    check "the notice still refuses with the repository's own pre-commit in a $kind" 1 $?
+    [ ! -e "$TMP/own-ran" ] && grep -q 'YubiKey needed' "$TMP/err" && rc=0 || rc=1
+    check "the notice runs first and the repository's own pre-commit does not in a $kind" 0 "$rc"
+    git -C "$target" reset --quiet
+    OWN_RC=3 commit "$key" own-fails-$kind
+    check "a failing repository pre-commit refuses the commit in a $kind" 1 $?
+    git -C "$target" reset --quiet
+    git -C "$target" rm --quiet --cached .githooks/pre-commit.local
+    commit "$key" own-untracked-$kind
+    check "an untracked pre-commit.local refuses the commit in a $kind" 1 $?
+    git -C "$target" reset --quiet
+    # The machine-wide copy runs from ~/.git-hooks in every clone, so it must
+    # never execute a file a repository brings with it.
+    mkdir -p "$TMP/global" && cp "$PRE_COMMIT" "$TMP/global/pre-commit"
+    git -C "$target" add .githooks/pre-commit.local
+    git -C "$target" config core.hooksPath "$TMP/global"
+    rm -f "$TMP/own-ran"
+    commit "$key" global-copy-$kind
+    check "the machine-wide pre-commit commits with a YubiKey in a $kind" 0 $?
+    [ ! -e "$TMP/own-ran" ] && rc=0 || rc=1
+    check "the machine-wide pre-commit does not run the repository's pre-commit.local in a $kind" 0 "$rc"
+    git -C "$target" config core.hooksPath .githooks
+    git -C "$target" rm --quiet .githooks/pre-commit.local
+    git -C "$target" -c commit.gpgsign=false -c user.name=test -c user.email=test@example.invalid commit --quiet -m "drop pre-commit.local"
+
+    printf '\n# drift\n' >>"$target/.githooks/pre-commit"
+    "$SYNC" --check "$target" >/dev/null 2>&1
+    check "--check reports an edited pre-commit in a $kind" 1 $?
+    rm "$target/.githooks/pre-commit"
+    "$SYNC" --check "$target" >/dev/null 2>&1
+    check "--check reports a missing pre-commit in a $kind" 1 $?
+    "$SYNC" "$target" >/dev/null 2>&1
+    chmod -x "$target/.githooks/pre-commit"
+    "$SYNC" --check "$target" >/dev/null 2>&1
+    check "--check reports a pre-commit that is not executable in a $kind" 1 $?
+    chmod +x "$target/.githooks/pre-commit"
+
     git -C "$target" config --unset core.hooksPath
     "$SYNC" --check "$target" >/dev/null 2>&1
     check "--check reports core.hooksPath unset in a $kind" 1 $?
@@ -166,6 +240,11 @@ out=$("$SYNC" --check "$TMP/checkout" 2>&1)
 check "a clean --check names the repository it examined" 0 "$rc"
 [ -z "$("$SYNC" --check "$TMP/plain" 2>/dev/null)" ] && rc=0 || rc=1
 check "a target it could not examine gets no 'checked' line" 0 "$rc"
+
+pc_digest=$("$SYNC" --digest pre-commit)
+check "--digest pre-commit exits clean with no target" 0 $?
+[ "$pc_digest" = "$(shasum -a 256 "$PRE_COMMIT" | cut -d' ' -f1)" ] && rc=0 || rc=1
+check "--digest pre-commit prints the canonical pre-commit's sha256" 0 "$rc"
 
 [ "$failed" -eq 0 ] && printf 'test-sync: all cases passed\n'
 exit $((failed > 0))

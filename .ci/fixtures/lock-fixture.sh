@@ -25,7 +25,8 @@ mkdir -p src/.githooks src/system-maintenance/git-hooks src/run
 echo 'rules A' >src/.gitleaks.toml
 printf '#!/bin/sh\n# hook A\n' >src/.githooks/pre-push
 printf '#!/bin/sh\n# msg A\n' >src/system-maintenance/git-hooks/commit-msg
-chmod +x src/.githooks/pre-push src/system-maintenance/git-hooks/commit-msg
+printf '#!/bin/sh\n# pre-commit A\n' >src/system-maintenance/git-hooks/pre-commit
+chmod +x src/.githooks/pre-push src/system-maintenance/git-hooks/commit-msg src/system-maintenance/git-hooks/pre-commit
 printf '# bump identity\n%s %s\n' "$BUMP_LOGIN" "$BUMP_ID" >src/run/bump-identity
 A=$(commit src A)
 echo 'rules B' >src/.gitleaks.toml
@@ -57,7 +58,8 @@ copies() {
     git -C .gates show "$1:.gitleaks.toml" >caller/.gitleaks.toml
     git -C .gates show "$1:.githooks/pre-push" >caller/.githooks/pre-push
     git -C .gates show "$1:system-maintenance/git-hooks/commit-msg" >caller/.githooks/commit-msg
-    chmod +x caller/.githooks/pre-push caller/.githooks/commit-msg
+    git -C .gates show "$1:system-maintenance/git-hooks/pre-commit" >caller/.githooks/pre-commit
+    chmod +x caller/.githooks/pre-push caller/.githooks/commit-msg caller/.githooks/pre-commit
 }
 lock() { mkdir -p caller/.github && echo "$1" >caller/.github/gates.lock; }
 unlock() { rm -f caller/.github/gates.lock; }

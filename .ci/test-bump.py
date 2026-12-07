@@ -181,6 +181,7 @@ class Fixture:
         pairs = [
             (".gitleaks.toml", ".gitleaks.toml"),
             (".githooks/pre-push", ".githooks/pre-push"),
+            (".githooks/pre-commit", "system-maintenance/git-hooks/pre-commit"),
         ]
         if commit_msg:
             pairs.append(
