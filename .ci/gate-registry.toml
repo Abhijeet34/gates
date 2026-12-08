@@ -1275,12 +1275,12 @@ suite = "shell"
 command = "run/pr-conventions.py"
 red = '''
 cat > event.json <<'EOF'
-{"pull_request": {"title": "feature: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+{"pull_request": {"number": 7, "title": "feature: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
 EOF
 '''
 clean = '''
 cat > event.json <<'EOF'
-{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+{"pull_request": {"number": 7, "title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
 EOF
 '''
 run = 'python3 "$GATE" event.json'
@@ -1295,12 +1295,12 @@ suite = "shell"
 command = "run/pr-conventions.py"
 red = '''
 cat > event.json <<'EOF'
-{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+{"pull_request": {"number": 7, "title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
 EOF
 '''
 clean = '''
 cat > event.json <<'EOF'
-{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+{"pull_request": {"number": 7, "title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
 EOF
 '''
 run = 'python3 "$GATE" event.json'
@@ -1315,12 +1315,12 @@ suite = "shell"
 command = "run/pr-conventions.py"
 red = '''
 cat > event.json <<'EOF'
-{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "claude/a-session"}, "user": {"login": "someone", "id": 1001}}}
+{"pull_request": {"number": 7, "title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "claude/a-session"}, "user": {"login": "someone", "id": 1001}}}
 EOF
 '''
 clean = '''
 cat > event.json <<'EOF'
-{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+{"pull_request": {"number": 7, "title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
 EOF
 '''
 run = 'python3 "$GATE" event.json'
@@ -1336,12 +1336,12 @@ suite = "shell"
 command = "run/pr-conventions.py"
 red = '''
 cat > event.json <<'EOF'
-{"pull_request": {"title": "build(deps): bump ws", "body": "Release notes, not the template.", "head": {"ref": "dependabot/npm_and_yarn/ws-8.0.1"}, "user": {"login": "dependabot[bot]", "id": 49699333}}}
+{"pull_request": {"number": 7, "title": "build(deps): bump ws", "body": "Release notes, not the template.", "head": {"ref": "dependabot/npm_and_yarn/ws-8.0.1"}, "user": {"login": "dependabot[bot]", "id": 49699333}}}
 EOF
 '''
 clean = '''
 cat > event.json <<'EOF'
-{"pull_request": {"title": "chore(deps): bump ws", "body": "Release notes, not the template.", "head": {"ref": "dependabot/npm_and_yarn/ws-8.0.1"}, "user": {"login": "dependabot[bot]", "id": 49699333}}}
+{"pull_request": {"number": 7, "title": "chore(deps): bump ws", "body": "Release notes, not the template.", "head": {"ref": "dependabot/npm_and_yarn/ws-8.0.1"}, "user": {"login": "dependabot[bot]", "id": 49699333}}}
 EOF
 '''
 run = 'python3 "$GATE" event.json'
