@@ -339,6 +339,9 @@ It holds the edit when:
 It does not judge what a step runs: a changed action pin, script or job passes here, and `run/weakening.py` beside it still refuses a relaxed condition or a moving ref.
 
 The owner's approval at the head passes every row: it is the owner's latest approving, changes-requested or dismissed review, matched by numeric id, being `APPROVED` on the head commit, on any pull request at that head into the default branch.
+The review's `commit_id` alone does not show the owner saw that commit: GitHub reports a later head there, and on 2026-12-08 a review submitted at 07:44:58 read a merge whose first check suite is dated 12:46:43.
+So the approval counts only when a check suite GitHub created on the head is dated strictly before the review's `submitted_at`; a head with no check suite is held, and a check-suite list that cannot be read leaves the verdict undecided.
+Check suites, not statuses, date the head, because the classify job's token reads checks and not statuses.
 So the verdict belongs to the commit, which is what GitHub attaches a check run to, and a second pull request at a green commit inherits a verdict that is true of it.
 A pull request opened under the owner's login cannot carry that approval, which closes the owner-authored bypass; its refusal says to reopen it as the builder App.
 
