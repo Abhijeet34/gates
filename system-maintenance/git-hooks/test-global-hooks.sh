@@ -65,6 +65,12 @@ REAL_HOME="$HOME"
 export HOME="$TMP/home"
 export XDG_CONFIG_HOME="$TMP/home/.config"
 export GIT_CONFIG_SYSTEM=/dev/null
+# GIT_CONFIG_GLOBAL outranks HOME, and every agent session exports it at its real
+# config: left set, each `git config --global` below rewrote that file with this
+# run's temporary hooks path and signing key, which the EXIT trap then deletes.
+CALLER_CONFIG="${GIT_CONFIG_GLOBAL:-}"
+caller_before=$([ -f "$CALLER_CONFIG" ] && shasum -a 256 "$CALLER_CONFIG")
+unset GIT_CONFIG_GLOBAL
 mkdir -p "$HOME"
 
 failed=0
@@ -759,6 +765,9 @@ for gate in watermark exposure; do
     grep -q "^$gate-scan: examined 1 commit(s).* across 1 range(s)" "$TMP/mm.log" ||
         fail "$gate should read the shared history once (got: $(grep "^$gate-scan:" "$TMP/mm.log" | cut -c1-120))"
 done
+
+caller_after=$([ -f "$CALLER_CONFIG" ] && shasum -a 256 "$CALLER_CONFIG")
+[ "$caller_before" = "$caller_after" ] || fail "the caller's GIT_CONFIG_GLOBAL file $CALLER_CONFIG changed during the run"
 
 if [ "$failed" -ne 0 ]; then
     printf '\033[31m%d global-hook checks failed\033[0m\n' "$failed" >&2
