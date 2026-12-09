@@ -103,6 +103,16 @@ git config --global gpg.format ssh
 git config --global user.signingkey "$TMP/signing-key"
 git config --global commit.gpgsign true
 bash "$INSTALL" check >/dev/null 2>&1 || fail "install.sh check reports drift immediately after deploy"
+# The machine's layered git config sets core.hooksPath in a file the global one
+# includes, so check must read through includes or it calls live hooks inert.
+hooks_path=$(git config --global --get core.hooksPath)
+git config --global --unset core.hooksPath
+printf '[core]\n\thooksPath = %s\n' "$hooks_path" > "$HOME/base.gitconfig"
+git config --global include.path "$HOME/base.gitconfig"
+bash "$INSTALL" check > "$TMP/check-included.out" 2>&1 ||
+    fail "install.sh check calls hooks inert when core.hooksPath comes from an included file: $(head -n 1 "$TMP/check-included.out")"
+git config --global --unset include.path
+git config --global core.hooksPath "$hooks_path"
 
 # Intercepts `git lfs` without touching PATH: git searches GIT_EXEC_PATH before
 # PATH for git-lfs, so the real one on PATH never wins.

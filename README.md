@@ -339,6 +339,9 @@ It holds the edit when:
 It does not judge what a step runs: a changed action pin, script or job passes here, and `run/weakening.py` beside it still refuses a relaxed condition or a moving ref.
 
 The owner's approval at the head passes every row: it is the owner's latest approving, changes-requested or dismissed review, matched by numeric id, being `APPROVED` on the head commit, on any pull request at that head into the default branch.
+The review's `commit_id` alone does not show the owner saw that commit: GitHub reports a later head there, and on 2026-12-08 a review submitted at 07:44:58 read a merge whose first check suite is dated 12:46:43.
+So the approval counts only when a check suite GitHub created on the head is dated strictly before the review's `submitted_at`; a head with no check suite is held, and a check-suite list that cannot be read leaves the verdict undecided.
+Check suites, not statuses, date the head, because the classify job's token reads checks and not statuses.
 So the verdict belongs to the commit, which is what GitHub attaches a check run to, and a second pull request at a green commit inherits a verdict that is true of it.
 A pull request opened under the owner's login cannot carry that approval, which closes the owner-authored bypass; its refusal says to reopen it as the builder App.
 
@@ -516,7 +519,7 @@ Path truth (`run/instruction-truth/path-truth.py`) and the instruction size caps
   "Exists" means a bash builtin or keyword, a file of the tree (executable when run directly, present when handed to `bash`, `sh` or `python3`), or a program the manifest lists under `tools`.
   A `PATH` lookup was rejected because it would judge the machine running the check, so a runner without `gitleaks` would refuse every caller's docs; running `--help` was rejected because it executes what the document says.
   A command word holding `$`, a glob or `~`, a heredoc body and inline backtick spans are not judged: a span such as `git push` is as often a noun as an instruction.
-- **`budget`**: the root `AGENTS.md` is at most 8,000 bytes. The plan asks for a word budget, but the fleet's instruction budgets are all bytes or lines: a home file under 5,000 bytes (factory plan r5, "Budgets"; enforced by `size-limit.py`), a repository file under 8,000 bytes (the same section and report 7.2, "a root `AGENTS.md` of at most 8,000 bytes") and 200 lines (report 7.2, quoth's target; `size-limit.py`).
+- **`budget`**: the root `AGENTS.md` is at most 8,000 bytes. The plan asks for a word budget, but the fleet's instruction budgets are all bytes or lines: a home file of at most 5,250 bytes (5,000 in factory plan r5, "Budgets", raised by the owner on 2026-12-09 to hold two standing rules; enforced by `size-limit.py`), a repository file under 8,000 bytes (the same section and report 7.2, "a root `AGENTS.md` of at most 8,000 bytes") and 200 lines (report 7.2, quoth's target; `size-limit.py`).
   No word figure exists to take, and converting bytes to words would invent one, so the 8,000 is the only new number and it keeps its unit. A nested `AGENTS.md` has no fleet budget and is not judged.
 
 - **`emdash`**: no Markdown file carries an em dash, except a forked file.

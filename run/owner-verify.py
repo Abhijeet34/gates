@@ -39,7 +39,9 @@ or SECONDS (at most 1200) have passed; a run not ended by then is refused.
 The owner's approval at the head passes every route: it counts when the
 owner's latest approving, changes-requested or dismissed review on some pull
 request at that head into the default branch is APPROVED on that commit, so
-the verdict depends on the commit and not on which pull request asked.
+the verdict depends on the commit and not on which pull request asked. A
+review's commit_id can name a head made after the review, so the approval
+counts only when a check suite GitHub created on the head is dated before it.
 README.md, "The owner-verify judge", owns the design.
 
 With --train FILE, `{"base": SHA, "members": [SHA, ...], "member": I, "head": SHA}`
@@ -65,6 +67,7 @@ import sys
 import time
 import tomllib
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -503,8 +506,39 @@ def route_of(path, tiers):
     return "maintainer" if unlisted_top(path, tiers) else None
 
 
+def when(stamp, what):
+    try:
+        return datetime.fromisoformat(stamp)
+    except (TypeError, ValueError) as e:
+        raise Undecided(f"{what}: {stamp!r} is not a time") from e
+
+
+def first_seen(repo, head):
+    """The earliest created_at GitHub's server set on a check suite of head, or None.
+
+    Statuses would date a head too, but the classify job's token reads checks,
+    not statuses, and every head the verifier judges has its CI's check suite.
+    """
+    suites = listed(
+        f"repos/{repo}/commits/{head}/check-suites?per_page=100", "check_suites"
+    )
+    stamps = [x.get("created_at") for x in suites]
+    return (
+        min((when(t, f"{head[:12]} check suite created_at"), t) for t in stamps)
+        if stamps
+        else None
+    )
+
+
 def owner_approved(repo, head, default, owner):
-    """Whether the owner's latest deciding review is APPROVED on head, on any pull request at head."""
+    """The pull request whose owner's latest deciding review is APPROVED on head, and why not.
+
+    A review's commit_id is not the commit the owner saw: GitHub moves it to a
+    later head, so a review submitted at 07:44:58 read a merge whose first check
+    suite is 12:46:43 (measured 2026-12-08). So the approval counts only when a
+    check suite of the head is dated strictly before the review's submitted_at.
+    """
+    why = []
     for pr in api(f"repos/{repo}/commits/{head}/pulls"):
         if pr["head"]["sha"] != head or pr["base"]["ref"] != default:
             continue
@@ -515,9 +549,26 @@ def owner_approved(repo, head, default, owner):
             and r.get("state") in DECIDING
         ]
         # The endpoint lists reviews in the order they were submitted.
-        if mine and mine[-1]["state"] == "APPROVED" and mine[-1]["commit_id"] == head:
-            return pr["number"]
-    return None
+        if not (
+            mine and mine[-1]["state"] == "APPROVED" and mine[-1]["commit_id"] == head
+        ):
+            continue
+        at = mine[-1].get("submitted_at")
+        submitted = when(at, f"review {mine[-1].get('id')} submitted_at")
+        seen = first_seen(repo, head)
+        if seen is None:
+            why.append(
+                f"the approval on pull request {pr['number']} names the head, but GitHub"
+                " shows no check suite on the head to date it"
+            )
+        elif seen[0] < submitted:
+            return pr["number"], why
+        else:
+            why.append(
+                f"the approval on pull request {pr['number']} names the head, which GitHub"
+                f" first shows at {seen[1]}, after the review at {at}"
+            )
+    return None, why
 
 
 def weakening(tree, repo, base, head):
@@ -812,14 +863,14 @@ def decide(args):
         ]
     if not held:
         return 0, [*notes, f"pass: {head[:12]} needs nothing more"]
-    number = owner_approved(repo, head, default, owner)
+    number, why = owner_approved(repo, head, default, owner)
     if number:
         return 0, [
             *notes,
             *held,
             f"pass: {owner['login']} approved {head[:12]} on pull request {number}",
         ]
-    lines = [*notes, *held]
+    lines = [*notes, *held, *why]
     if pr["user"].get("id") == owner["id"]:
         lines.append(
             f"opened under the owner's login, whose own pull request {owner['login']} cannot approve;"
