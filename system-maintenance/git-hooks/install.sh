@@ -111,7 +111,8 @@ cmd_check() {
         fi
     done
     local live
-    live=$(git config --global --get core.hooksPath 2>/dev/null)
+    # Through includes: a layered global config sets the path in a file it includes.
+    live=$(git config --global --includes --get core.hooksPath 2>/dev/null)
     # shellcheck disable=SC2088  # matching a literal leading "~/" from git config output, not shell tilde expansion
     case "$live" in '~/'*) live="$HOME/${live#\~/}" ;; esac
     if [ "$live" != "$DEST" ]; then

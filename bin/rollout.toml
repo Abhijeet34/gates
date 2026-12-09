@@ -27,7 +27,9 @@ repos = [
   "fleet-records", "chrome-devtools-axi", "gh-axi", "quota-axi", "tasks-axi", "ops",
 ]
 
+# pagesnap is public and runs in its users' browsers, so it takes a release last,
+# with the products; and in the last stage a refusal holds no other repository back.
 [[stage]]
 name = "products"
 hold_days = 0
-repos = ["quoth", "pointback"]
+repos = ["quoth", "pointback", "pagesnap", "ferry"]

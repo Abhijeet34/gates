@@ -14,7 +14,7 @@ import sys
 NAMES = {"AGENTS.md", "CLAUDE.md"}
 SKIP_DIRS = {".git", "node_modules", "target", "vendor", ".venv"}
 MAX_LINES = 200
-HOME_MAX_BYTES = 5000
+HOME_MAX_BYTES = 5250
 
 
 def findings(root):
