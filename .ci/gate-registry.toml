@@ -647,7 +647,8 @@ p repos/o/r/pulls/7/files '[{"filename": "home/q.toml"}]'
 p "repos/o/r/contents/.github/owner-verify.toml?ref=$b" "$(blob 'owner = { login = "Abhijeet34", id = 1 }\nmaintainer = [".github/CODEOWNERS", ".github/owner-verify.toml", "home/"]\n')"
 p "repos/o/r/contents/.github/CODEOWNERS?ref=$b" "$(blob '/.github/CODEOWNERS @Abhijeet34\n/.github/owner-verify.toml @Abhijeet34\n/home/ @Abhijeet34\n')"
 p "repos/o/r/commits/$h/pulls" "[{\"number\": 7, \"head\": {\"sha\": \"$h\"}, \"base\": {\"ref\": \"main\"}}]"
-p repos/o/r/pulls/7/reviews "[{\"user\": {\"id\": 1}, \"state\": \"APPROVED\", \"commit_id\": \"$h\"}]"
+p repos/o/r/pulls/7/reviews "[{\"user\": {\"id\": 1}, \"state\": \"APPROVED\", \"commit_id\": \"$h\", \"submitted_at\": \"2026-12-08T02:00:00Z\"}]"
+p "repos/o/r/commits/$h/check-suites?per_page=100" '{"total_count": 1, "check_suites": [{"created_at": "2026-12-08T01:00:00Z"}]}'
 p "repos/o/r/contents/.github/workflows/ci.yml?ref=$b" "$(blob 'on: pull_request\n')"
 p "repos/o/r/actions/runs?head_sha=$h&per_page=100" "{\"total_count\": 1, \"workflow_runs\": [{\"id\": 1, \"event\": \"pull_request\", \"path\": \".github/workflows/ci.yml\", \"head_sha\": \"$h\", \"run_attempt\": 1, \"status\": \"completed\"}]}"
 p "repos/o/r/actions/runs/1/jobs?filter=all&per_page=100" '{"total_count": 1, "jobs": [{"id": 5, "name": "checks", "run_attempt": 1, "status": "completed", "conclusion": "success", "check_run_url": "https://api.github.com/repos/o/r/check-runs/5"}]}'
@@ -1263,6 +1264,89 @@ red = '''n=3 && printf '{"title": "Add a cache", "body": "Closes %s Dependabot a
 clean = '''printf '{"title": "Add a cache", "body": "Fail past 5 open alerts of any kind."}' > pr.json'''
 run = 'python3 "$GATE" < pr.json'
 finding = "pr-text: body:1: security-marker"
+
+# The pull request's title, body and head branch read from a pull_request event,
+# one rule class per row over one script; README.md, "The convention rows".
+[[gate]]
+id = "pr-conventions-title"
+surface = "Pull request text"
+gates = ["run/pr-conventions.py"]
+test = ".ci/test-pr-conventions.py"
+suite = "shell"
+command = "run/pr-conventions.py"
+red = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feature: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+clean = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+run = 'python3 "$GATE" event.json'
+finding = "pr-conventions: title: type 'feature' is not one of"
+
+[[gate]]
+id = "pr-conventions-body"
+surface = "Pull request text"
+gates = ["run/pr-conventions.py"]
+test = ".ci/test-pr-conventions.py"
+suite = "shell"
+command = "run/pr-conventions.py"
+red = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+clean = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+run = 'python3 "$GATE" event.json'
+finding = "pr-conventions: body: section 'Test plan': missing"
+
+[[gate]]
+id = "pr-conventions-branch"
+surface = "Pull request text"
+gates = ["run/pr-conventions.py"]
+test = ".ci/test-pr-conventions.py"
+suite = "shell"
+command = "run/pr-conventions.py"
+red = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "claude/a-session"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+clean = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+run = 'python3 "$GATE" event.json'
+finding = "pr-conventions: branch: 'claude/a-session' does not match"
+
+# A Dependabot pull request is judged by its title alone, and only for Dependabot's numeric id.
+[[gate]]
+id = "pr-conventions-dependabot"
+surface = "Pull request text"
+gates = ["run/pr-conventions.py"]
+test = ".ci/test-pr-conventions.py"
+suite = "shell"
+command = "run/pr-conventions.py"
+red = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "build(deps): bump ws", "body": "Release notes, not the template.", "head": {"ref": "dependabot/npm_and_yarn/ws-8.0.1"}, "user": {"login": "dependabot[bot]", "id": 49699333}}}
+EOF
+'''
+clean = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "chore(deps): bump ws", "body": "Release notes, not the template.", "head": {"ref": "dependabot/npm_and_yarn/ws-8.0.1"}, "user": {"login": "dependabot[bot]", "id": 49699333}}}
+EOF
+'''
+run = 'python3 "$GATE" event.json'
+finding = "pr-conventions: title: type 'build' is not one of"
 
 # The fork exemption: the same line passes under the header the fork policy puts on a forked file.
 [[gate]]

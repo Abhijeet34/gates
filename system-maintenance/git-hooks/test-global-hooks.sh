@@ -65,6 +65,12 @@ REAL_HOME="$HOME"
 export HOME="$TMP/home"
 export XDG_CONFIG_HOME="$TMP/home/.config"
 export GIT_CONFIG_SYSTEM=/dev/null
+# GIT_CONFIG_GLOBAL outranks HOME, and every agent session exports it at its real
+# config: left set, each `git config --global` below rewrote that file with this
+# run's temporary hooks path and signing key, which the EXIT trap then deletes.
+CALLER_CONFIG="${GIT_CONFIG_GLOBAL:-}"
+caller_before=$([ -f "$CALLER_CONFIG" ] && shasum -a 256 "$CALLER_CONFIG")
+unset GIT_CONFIG_GLOBAL
 mkdir -p "$HOME"
 
 failed=0
@@ -103,6 +109,16 @@ git config --global gpg.format ssh
 git config --global user.signingkey "$TMP/signing-key"
 git config --global commit.gpgsign true
 bash "$INSTALL" check >/dev/null 2>&1 || fail "install.sh check reports drift immediately after deploy"
+# The machine's layered git config sets core.hooksPath in a file the global one
+# includes, so check must read through includes or it calls live hooks inert.
+hooks_path=$(git config --global --get core.hooksPath)
+git config --global --unset core.hooksPath
+printf '[core]\n\thooksPath = %s\n' "$hooks_path" > "$HOME/base.gitconfig"
+git config --global include.path "$HOME/base.gitconfig"
+bash "$INSTALL" check > "$TMP/check-included.out" 2>&1 ||
+    fail "install.sh check calls hooks inert when core.hooksPath comes from an included file: $(head -n 1 "$TMP/check-included.out")"
+git config --global --unset include.path
+git config --global core.hooksPath "$hooks_path"
 
 # Intercepts `git lfs` without touching PATH: git searches GIT_EXEC_PATH before
 # PATH for git-lfs, so the real one on PATH never wins.
@@ -759,6 +775,9 @@ for gate in watermark exposure; do
     grep -q "^$gate-scan: examined 1 commit(s).* across 1 range(s)" "$TMP/mm.log" ||
         fail "$gate should read the shared history once (got: $(grep "^$gate-scan:" "$TMP/mm.log" | cut -c1-120))"
 done
+
+caller_after=$([ -f "$CALLER_CONFIG" ] && shasum -a 256 "$CALLER_CONFIG")
+[ "$caller_before" = "$caller_after" ] || fail "the caller's GIT_CONFIG_GLOBAL file $CALLER_CONFIG changed during the run"
 
 if [ "$failed" -ne 0 ]; then
     printf '\033[31m%d global-hook checks failed\033[0m\n' "$failed" >&2
