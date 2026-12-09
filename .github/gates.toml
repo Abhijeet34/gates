@@ -20,3 +20,13 @@ id = "gate-runner"
 inputs = ["run/gate.py", ".ci/test-gate-runner.py"]
 run = "python3 .ci/test-gate-runner.py"
 shadow_since = 2026-10-24
+
+# The pull request's title, body and head branch, read from the event the runner
+# holds; README.md, "The convention rows". The event is not in the tree, so its
+# digest is a tool probe and enters the key.
+[[gate]]
+id = "pr-conventions"
+inputs = ["**"]
+tools = { pull-request = 'git hash-object "$GITHUB_EVENT_PATH"' }
+run = 'python3 "$GATES_DIR/run/pr-conventions.py" "$GITHUB_EVENT_PATH"'
+shadow_since = 2026-12-08

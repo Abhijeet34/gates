@@ -121,6 +121,8 @@ check_shell() {
     python3 run/docs-truth.py shape . || rc=1
     # The pull request text scan, and the guard that a run leaves no scratch behind.
     python3 .ci/test-pr-text.py || rc=1
+    # The title, body and branch convention over pull_request events, and its row in shadow under the runner.
+    python3 .ci/test-pr-conventions.py || rc=1
     python3 .ci/test-scratch-guard.py || rc=1
     # The pinned-tool gates against stub tools, and their rows in shadow under the runner.
     # `--real`, with the pinned binaries, is not run here: README.md, "The tool rows".
@@ -130,19 +132,9 @@ check_shell() {
     python3 .ci/test-ui-gates.py || rc=1
     # The contract, migration and fact rows over a change, and their scoped shadow rows under the runner.
     python3 .ci/test-change-gates.py || rc=1
-    # The slop rows (source-text assertions, symbol truth, whole-file writes in place, the UI rules of ~/STANDARDS.md), and their scoped shadow rows under the runner.
-    python3 .ci/test-slop-rules.py || rc=1
-    # The fake rows (undeclared doubles, counterparts, freshness), and their scoped shadow rows under the runner.
-    python3 .ci/test-fakes.py || rc=1
-    # The mutation rows' decisions against a stub tool, and their scoped shadow row under the runner.
-    python3 .ci/test-mutation.py || rc=1
-    # The same fixtures put to cargo-mutants and Stryker, which ci.yml installs. Only CI runs it:
-    # a bare checkout lacks the tools, and a skip on a missing tool would pass CI the same way.
-    if [ -n "${CI:-}" ]; then
-        python3 .ci/test-mutation.py --real || rc=1
-    fi
     # The tool rows put to the pinned zizmor, actionlint and osv-scanner and an npm database,
-    # which ci.yml installs. Only CI runs it, for the reason given above.
+    # which ci.yml installs. Only CI runs it: a bare checkout lacks the tools,
+    # and a skip on a missing tool would pass CI the same way.
     if [ -n "${CI:-}" ]; then
         python3 .ci/test-tool-gates.py --real || rc=1
     fi

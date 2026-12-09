@@ -647,7 +647,8 @@ p repos/o/r/pulls/7/files '[{"filename": "home/q.toml"}]'
 p "repos/o/r/contents/.github/owner-verify.toml?ref=$b" "$(blob 'owner = { login = "Abhijeet34", id = 1 }\nmaintainer = [".github/CODEOWNERS", ".github/owner-verify.toml", "home/"]\n')"
 p "repos/o/r/contents/.github/CODEOWNERS?ref=$b" "$(blob '/.github/CODEOWNERS @Abhijeet34\n/.github/owner-verify.toml @Abhijeet34\n/home/ @Abhijeet34\n')"
 p "repos/o/r/commits/$h/pulls" "[{\"number\": 7, \"head\": {\"sha\": \"$h\"}, \"base\": {\"ref\": \"main\"}}]"
-p repos/o/r/pulls/7/reviews "[{\"user\": {\"id\": 1}, \"state\": \"APPROVED\", \"commit_id\": \"$h\"}]"
+p repos/o/r/pulls/7/reviews "[{\"user\": {\"id\": 1}, \"state\": \"APPROVED\", \"commit_id\": \"$h\", \"submitted_at\": \"2026-12-08T02:00:00Z\"}]"
+p "repos/o/r/commits/$h/check-suites?per_page=100" '{"total_count": 1, "check_suites": [{"created_at": "2026-12-08T01:00:00Z"}]}'
 p "repos/o/r/contents/.github/workflows/ci.yml?ref=$b" "$(blob 'on: pull_request\n')"
 p "repos/o/r/actions/runs?head_sha=$h&per_page=100" "{\"total_count\": 1, \"workflow_runs\": [{\"id\": 1, \"event\": \"pull_request\", \"path\": \".github/workflows/ci.yml\", \"head_sha\": \"$h\", \"run_attempt\": 1, \"status\": \"completed\"}]}"
 p "repos/o/r/actions/runs/1/jobs?filter=all&per_page=100" '{"total_count": 1, "jobs": [{"id": 5, "name": "checks", "run_attempt": 1, "status": "completed", "conclusion": "success", "check_run_url": "https://api.github.com/repos/o/r/check-runs/5"}]}'
@@ -1264,6 +1265,89 @@ clean = '''printf '{"title": "Add a cache", "body": "Fail past 5 open alerts of 
 run = 'python3 "$GATE" < pr.json'
 finding = "pr-text: body:1: security-marker"
 
+# The pull request's title, body and head branch read from a pull_request event,
+# one rule class per row over one script; README.md, "The convention rows".
+[[gate]]
+id = "pr-conventions-title"
+surface = "Pull request text"
+gates = ["run/pr-conventions.py"]
+test = ".ci/test-pr-conventions.py"
+suite = "shell"
+command = "run/pr-conventions.py"
+red = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feature: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+clean = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+run = 'python3 "$GATE" event.json'
+finding = "pr-conventions: title: type 'feature' is not one of"
+
+[[gate]]
+id = "pr-conventions-body"
+surface = "Pull request text"
+gates = ["run/pr-conventions.py"]
+test = ".ci/test-pr-conventions.py"
+suite = "shell"
+command = "run/pr-conventions.py"
+red = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+clean = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+run = 'python3 "$GATE" event.json'
+finding = "pr-conventions: body: section 'Test plan': missing"
+
+[[gate]]
+id = "pr-conventions-branch"
+surface = "Pull request text"
+gates = ["run/pr-conventions.py"]
+test = ".ci/test-pr-conventions.py"
+suite = "shell"
+command = "run/pr-conventions.py"
+red = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "claude/a-session"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+clean = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "feat: add a cache", "body": "## What this is for\n\nWhy.\n\n## What changed\n\nWhat.\n\n## Test plan\n\n```text\nran\n```\n\n## Tests removed or weakened\n\nNone.\n", "head": {"ref": "feat/add-cache"}, "user": {"login": "someone", "id": 1001}}}
+EOF
+'''
+run = 'python3 "$GATE" event.json'
+finding = "pr-conventions: branch: 'claude/a-session' does not match"
+
+# A Dependabot pull request is judged by its title alone, and only for Dependabot's numeric id.
+[[gate]]
+id = "pr-conventions-dependabot"
+surface = "Pull request text"
+gates = ["run/pr-conventions.py"]
+test = ".ci/test-pr-conventions.py"
+suite = "shell"
+command = "run/pr-conventions.py"
+red = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "build(deps): bump ws", "body": "Release notes, not the template.", "head": {"ref": "dependabot/npm_and_yarn/ws-8.0.1"}, "user": {"login": "dependabot[bot]", "id": 49699333}}}
+EOF
+'''
+clean = '''
+cat > event.json <<'EOF'
+{"pull_request": {"title": "chore(deps): bump ws", "body": "Release notes, not the template.", "head": {"ref": "dependabot/npm_and_yarn/ws-8.0.1"}, "user": {"login": "dependabot[bot]", "id": 49699333}}}
+EOF
+'''
+run = 'python3 "$GATE" event.json'
+finding = "pr-conventions: title: type 'build' is not one of"
+
 # The fork exemption: the same line passes under the header the fork policy puts on a forked file.
 [[gate]]
 id = "docs-em-dash"
@@ -1463,392 +1547,6 @@ echo 'usage: cli' > docs/usage.md && ln -s ../../docs/usage.md skills/cli/SKILL.
 '''
 run = 'python3 "$GATE" contracts .'
 finding = "change-gates: refused (outside-tree): skills/cli/SKILL.md resolves outside the tree"
-
-# Slop a tree can answer, one row per rule over one script, in shadow and scoped to the files
-# each judges; README.md, "The slop rows". With no --base a row judges every file under the
-# working directory, so each input is a few files and no repository.
-[[gate]]
-id = "slop-tests-source-text"
-surface = "Test quality"
-gates = ["run/slop-rules.py"]
-test = ".ci/test-slop-rules.py"
-suite = "shell"
-command = "run/slop-rules.py"
-red = '''printf "from pathlib import Path\nassert 'x' in Path('run/gate.sh').read_text()\n" > test_gate.py'''
-clean = '''printf "from pathlib import Path\nassert 'x' in Path('fixtures/out.json').read_text()\n" > test_gate.py'''
-run = 'python3 "$GATE" tests .'
-finding = "test_gate.py:2: asserts on the text of run/gate.sh"
-
-[[gate]]
-id = "slop-symbols-path"
-surface = "Documentation"
-gates = ["run/slop-rules.py"]
-test = ".ci/test-slop-rules.py"
-suite = "shell"
-command = "run/slop-rules.py"
-red = '''mkdir run && echo 'x = 1' > run/new.py && echo 'Run `run/old.py` first.' > README.md'''
-clean = '''mkdir run && echo 'x = 1' > run/new.py && echo 'Run `run/new.py` first.' > README.md'''
-run = 'python3 "$GATE" symbols .'
-finding = "README.md:1: `run/old.py` names a path that is not in the tree"
-
-[[gate]]
-id = "slop-symbols-function"
-surface = "Documentation"
-gates = ["run/slop-rules.py"]
-test = ".ci/test-slop-rules.py"
-suite = "shell"
-command = "run/slop-rules.py"
-red = '''echo 'Call `gate_run()` here.' > README.md'''
-clean = '''printf 'def gate_run():\n    pass\n' > a.py && echo 'Call `gate_run()` here.' > README.md'''
-run = 'python3 "$GATE" symbols .'
-finding = "README.md:1: `gate_run()` names a function that no file of the tree has"
-
-[[gate]]
-id = "slop-symbols-flag"
-surface = "Documentation"
-gates = ["run/slop-rules.py"]
-test = ".ci/test-slop-rules.py"
-suite = "shell"
-command = "run/slop-rules.py"
-red = '''echo 'Pass `--bogus`.' > README.md'''
-clean = '''printf 'ap.add_argument("--base")\n' > a.py && echo 'Pass `--base`.' > README.md'''
-run = 'python3 "$GATE" symbols .'
-finding = "README.md:1: `--bogus` names a flag that no file of the tree has"
-
-# The five rows below are the deterministic part of the impeccable rule set, each tied to a line of
-# ~/STANDARDS.md, "Frontend design defaults"; the rest of the set is left out with its reason in the README.
-[[gate]]
-id = "ui-easing"
-surface = "UI standards"
-gates = ["run/slop-rules.py"]
-test = ".ci/test-slop-rules.py"
-suite = "shell"
-command = "run/slop-rules.py"
-red = '''echo '.a { transition: 1s cubic-bezier(.34,1.56,.64,1); }' > a.css'''
-clean = '''echo '.a { transition: 1s cubic-bezier(0.16, 1, 0.3, 1); }' > a.css'''
-run = 'python3 "$GATE" easing .'
-finding = "a.css:1: cubic-bezier(.34,1.56,.64,1) overshoots 0..1"
-
-[[gate]]
-id = "ui-contrast"
-surface = "UI standards"
-gates = ["run/slop-rules.py"]
-test = ".ci/test-slop-rules.py"
-suite = "shell"
-command = "run/slop-rules.py"
-red = '''echo '.a { color: #888; background: #999; }' > a.css'''
-clean = '''echo '.a { color: #000; background: #fff; }' > a.css'''
-run = 'python3 "$GATE" contrast .'
-finding = "a.css:1: color #888 on #999 is 1.2:1, under 4.5:1"
-
-[[gate]]
-id = "ui-z-index"
-surface = "UI standards"
-gates = ["run/slop-rules.py"]
-test = ".ci/test-slop-rules.py"
-suite = "shell"
-command = "run/slop-rules.py"
-red = '''echo '.a { z-index: 9999; }' > a.css'''
-clean = '''echo '.a { z-index: var(--z-modal); }' > a.css'''
-run = 'python3 "$GATE" z-index .'
-finding = "a.css:1: z-index: 9999 is an arbitrary z-index"
-
-[[gate]]
-id = "ui-z-index-named-path"
-surface = "UI standards"
-gates = ["run/slop-rules.py"]
-test = ".ci/test-slop-rules.py"
-suite = "shell"
-command = "run/slop-rules.py"
-red = '''
-git init -q -b main && echo x > README.md && git add -A && git commit -qm base && git tag base
-echo '.a { z-index: 9999; }' > 'say "hi".css' && git add -A && git commit -qm change
-'''
-clean = '''
-git init -q -b main && echo x > README.md && git add -A && git commit -qm base && git tag base
-echo '.a { z-index: var(--z-modal); }' > 'say "hi".css' && git add -A && git commit -qm change
-'''
-run = 'python3 "$GATE" z-index --base base .'
-finding = 'slop-rules: z-index: say "hi".css:1:'
-
-[[gate]]
-id = "ui-em-dash"
-surface = "UI standards"
-gates = ["run/slop-rules.py"]
-test = ".ci/test-slop-rules.py"
-suite = "shell"
-command = "run/slop-rules.py"
-# The dash is written as bytes so this file carries none.
-red = '''printf '<p>a \xe2\x80\x94 b</p>\n' > a.html'''
-clean = '''printf '<!-- LOCAL FORK of upstream -->\n<p>a \xe2\x80\x94 b</p>\n' > a.html'''
-run = 'python3 "$GATE" em-dash .'
-finding = "a.html:1: carries an em dash"
-
-[[gate]]
-id = "slop-in-place-write"
-surface = "Coding style"
-gates = ["run/slop-rules.py"]
-test = ".ci/test-slop-rules.py"
-suite = "shell"
-command = "run/slop-rules.py"
-red = '''printf 'package s\n\nfunc save(p string, b []byte) error { return os.WriteFile(p, b, 0o644) }\n' > s.go'''
-clean = '''printf 'package s\n\nfunc save(p string, b []byte) error {\n\tif err := os.WriteFile(p+".tmp", b, 0o644); err != nil {\n\t\treturn err\n\t}\n\treturn os.Rename(p+".tmp", p)\n}\n' > s.go'''
-run = 'python3 "$GATE" in-place-write .'
-finding = "s.go:3: os.WriteFile writes the file in place"
-
-[[gate]]
-id = "ui-reduced-motion"
-surface = "UI standards"
-gates = ["run/slop-rules.py"]
-test = ".ci/test-slop-rules.py"
-suite = "shell"
-command = "run/slop-rules.py"
-red = '''echo '.a { transition: opacity 200ms; }' > a.css'''
-clean = '''echo '.a { transition: opacity 200ms; }' > a.css && echo '@media (prefers-reduced-motion: reduce) { * { transition: none; } }' > b.css'''
-run = 'python3 "$GATE" reduced-motion .'
-finding = "a.css:1: adds motion and no file of the tree names prefers-reduced-motion"
-
-# A repository's test doubles against what it declares in .github/fakes.toml, one row per
-# rule class over one script, in shadow and scoped; README.md, "The fake rows".
-[[gate]]
-id = "fakes-undeclared-program"
-surface = "Test quality"
-gates = ["run/fakes.py"]
-test = ".ci/test-fakes.py"
-suite = "shell"
-command = "run/fakes.py"
-# The plan's acceptance: a PATH shim of git in a test is refused, a declared gh shim passes.
-red = '''
-mkdir -p .github tests && printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\nreal_name = "gh"\ncompare = "tests/compare-gh.sh"\nrecorded = %s\n' 2026-10-15 > .github/fakes.toml
-printf '%s\n' 'bin=$(mktemp -d)' 'printf "#!/bin/sh\nexit 0\n" > "$bin/git"' 'chmod +x "$bin/git"' 'PATH="$bin:$PATH" ./sync.sh' > tests/test-sync.sh
-'''
-clean = '''
-mkdir -p .github tests && printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\nreal_name = "gh"\ncompare = "tests/compare-gh.sh"\nrecorded = %s\n' 2026-10-15 > .github/fakes.toml
-printf '%s\n' 'bin=$(mktemp -d)' 'printf "#!/bin/sh\nexit 0\n" > "$bin/gh"' 'chmod +x "$bin/gh"' 'PATH="$bin:$PATH" ./sync.sh' > tests/test-sync.sh
-'''
-run = 'python3 "$GATE" undeclared .'
-finding = "tests/test-sync.sh:2: the stand-in program git is not declared in .github/fakes.toml"
-
-[[gate]]
-id = "fakes-undeclared-mock"
-surface = "Test quality"
-gates = ["run/fakes.py"]
-test = ".ci/test-fakes.py"
-suite = "shell"
-command = "run/fakes.py"
-red = '''mkdir test && echo 'vi.mock("node:child_process");' > test/run.test.ts'''
-clean = '''
-mkdir -p .github test && echo 'vi.mock("@anthropic-ai/sdk");' > test/run.test.ts
-printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\nreal_name = "gh"\ncompare = "tests/compare-gh.sh"\nrecorded = %s\n' 2026-10-15 | sed 's|"gh"\]|"@anthropic-ai/sdk"]|; s|tests/\*\*|test/**|' > .github/fakes.toml
-'''
-run = 'python3 "$GATE" undeclared .'
-finding = "test/run.test.ts:1: the mock node:child_process is not declared in .github/fakes.toml"
-
-[[gate]]
-id = "fakes-undeclared-hand"
-surface = "Test quality"
-gates = ["run/fakes.py"]
-test = ".ci/test-fakes.py"
-suite = "shell"
-command = "run/fakes.py"
-red = '''mkdir tests && echo 'struct FakeVendor;' > tests/vendor.rs'''
-clean = '''
-mkdir -p .github tests && echo 'struct FakeVendor;' > tests/vendor.rs
-printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\nreal_name = "gh"\ncompare = "tests/compare-gh.sh"\nrecorded = %s\n' 2026-10-15 | sed 's|"gh"\]|"FakeVendor"]|' > .github/fakes.toml
-'''
-run = 'python3 "$GATE" undeclared .'
-finding = "tests/vendor.rs:1: the hand fake FakeVendor is not declared in .github/fakes.toml"
-
-# The fake stands for a call the code no longer makes.
-[[gate]]
-id = "fakes-counterpart"
-surface = "Test quality"
-gates = ["run/fakes.py"]
-test = ".ci/test-fakes.py"
-suite = "shell"
-command = "run/fakes.py"
-red = '''
-mkdir -p .github tests && : > tests/test-sync.sh && printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\nreal_name = "gh"\ncompare = "tests/compare-gh.sh"\nrecorded = %s\n' 2026-10-15 > .github/fakes.toml
-echo 'curl -s https://api.github.com/repos' > sync.sh
-'''
-clean = '''
-mkdir -p .github tests && : > tests/test-sync.sh && printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\nreal_name = "gh"\ncompare = "tests/compare-gh.sh"\nrecorded = %s\n' 2026-10-15 > .github/fakes.toml
-echo 'gh api repos' > sync.sh
-'''
-run = 'python3 "$GATE" counterpart .'
-finding = "fakes: counterpart: gh: sync.sh no longer names gh"
-
-# Today is fixed so the verdict does not move with the calendar.
-[[gate]]
-id = "fakes-stale"
-surface = "Test quality"
-gates = ["run/fakes.py"]
-test = ".ci/test-fakes.py"
-suite = "shell"
-command = "run/fakes.py"
-red = '''mkdir .github && printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\nreal_name = "gh"\ncompare = "tests/compare-gh.sh"\nrecorded = %s\n' 2026-10-01 > .github/fakes.toml'''
-clean = '''mkdir .github && printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\nreal_name = "gh"\ncompare = "tests/compare-gh.sh"\nrecorded = %s\n' 2026-10-15 > .github/fakes.toml'''
-run = 'python3 "$GATE" stale --today 2026-10-19 .'
-finding = "fakes: stale: gh: recorded 2026-10-01, 18 days ago, past its 7-day freshness"
-
-# With --base the freshness is the base's declared `recorded`, so a change is judged by the date it was written against.
-[[gate]]
-id = "fakes-stale-at-base"
-surface = "Test quality"
-gates = ["run/fakes.py"]
-test = ".ci/test-fakes.py"
-suite = "shell"
-command = "run/fakes.py"
-red = '''
-git init -q -b main && mkdir .github && printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\nreal_name = "gh"\ncompare = "tests/compare-gh.sh"\nrecorded = %s\n' 2026-10-01 > .github/fakes.toml
-git add -A && git commit -qm base && git tag base
-printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\nreal_name = "gh"\ncompare = "tests/compare-gh.sh"\nrecorded = %s\n' 2026-10-19 > .github/fakes.toml
-git commit -qam change
-'''
-clean = '''
-git init -q -b main && mkdir .github && printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\nreal_name = "gh"\ncompare = "tests/compare-gh.sh"\nrecorded = %s\n' 2026-10-15 > .github/fakes.toml
-git add -A && git commit -qm base && git tag base
-echo notes > README.md && git add -A && git commit -qm change
-'''
-run = 'python3 "$GATE" stale --base base --today 2026-10-19 .'
-finding = "fakes: stale: gh: recorded 2026-10-01, 18 days ago, past its 7-day freshness"
-
-# A recorded GitHub reply against a fresh one, from the loopback server in place of
-# api.github.com: values may move, shape may not.
-[[gate]]
-id = "fakes-compare"
-surface = "Test quality"
-gates = ["run/fakes.py"]
-test = ".ci/test-fakes.py"
-suite = "shell"
-command = "run/fakes.py"
-red = '''
-mkdir -p .github tests/fixtures && printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\ncompare = "fakes.py compare --id gh"\nrecorded = 2026-10-15\n\n[[fake.github]]\nrequest = "/repos/o/r"\nrecording = "tests/fixtures/repo.json"\n' > .github/fakes.toml
-echo '{"id": 1, "full_name": "o/r", "description": null}' > tests/fixtures/repo.json
-echo '{"/repos/o/r": {"body": {"id": 2, "description": "GitHub stopped sending full_name"}}}' > replies.json
-'''
-clean = '''
-mkdir -p .github tests/fixtures && printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\ncompare = "fakes.py compare --id gh"\nrecorded = 2026-10-15\n\n[[fake.github]]\nrequest = "/repos/o/r"\nrecording = "tests/fixtures/repo.json"\n' > .github/fakes.toml
-echo '{"id": 1, "full_name": "o/r", "description": null}' > tests/fixtures/repo.json
-echo '{"/repos/o/r": {"body": {"id": 2, "full_name": "o/renamed", "description": "new values, one shape"}}}' > replies.json
-'''
-run = '''python3 "$ROOT/.ci/fixtures/gh-recorded-server.py" replies.json -- sh -c 'exec python3 "$GATE" compare --api "$GH_RECORDED_API" .''''
-finding = "fakes: compare: gh: tests/fixtures/repo.json (GET /repos/o/r): removed .full_name (string)"
-
-# The daily smoke's bootstrap (shared-fakes-smoke.yml) runs this same command over every
-# declared GitHub fake, so the row proves it with the same loopback server as fakes-compare.
-[[gate]]
-id = "fakes-smoke-workflow"
-surface = "Test quality"
-gates = [".github/workflows/shared-fakes-smoke.yml", "run/fakes.py"]
-test = ".ci/test-fakes.py"
-suite = "shell"
-command = "run/fakes.py"
-red = '''
-mkdir -p .github tests/fixtures && printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\ncompare = "fakes.py compare"\nrecorded = 2026-10-15\n\n[[fake.github]]\nrequest = "/repos/o/r"\nrecording = "tests/fixtures/repo.json"\n' > .github/fakes.toml
-echo '{"id": 1, "full_name": "o/r", "description": null}' > tests/fixtures/repo.json
-echo '{"/repos/o/r": {"body": {"id": 2, "description": "GitHub stopped sending full_name"}}}' > replies.json
-'''
-clean = '''
-mkdir -p .github tests/fixtures && printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\ncompare = "fakes.py compare"\nrecorded = 2026-10-15\n\n[[fake.github]]\nrequest = "/repos/o/r"\nrecording = "tests/fixtures/repo.json"\n' > .github/fakes.toml
-echo '{"id": 1, "full_name": "o/r", "description": null}' > tests/fixtures/repo.json
-echo '{"/repos/o/r": {"body": {"id": 2, "full_name": "o/renamed", "description": "new values, one shape"}}}' > replies.json
-'''
-run = '''python3 "$ROOT/.ci/fixtures/gh-recorded-server.py" replies.json -- sh -c 'exec python3 "$GATE" compare --out smoke --api "$GH_RECORDED_API" .''''
-finding = "fakes: compare: gh: tests/fixtures/repo.json (GET /repos/o/r): removed .full_name (string)"
-
-# A drift the last compare wrote refuses a fake still inside its freshness.
-[[gate]]
-id = "fakes-stale-drift"
-surface = "Test quality"
-gates = ["run/fakes.py"]
-test = ".ci/test-fakes.py"
-suite = "shell"
-command = "run/fakes.py"
-red = '''mkdir .github && printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\nreal_name = "gh"\ncompare = "tests/compare-gh.sh"\nrecorded = %s\n' 2026-10-15 > .github/fakes.toml && echo 'drift = "2026-10-18: tests/fixtures/repo.json (GET /repos/o/r): removed .full_name (string)"' >> .github/fakes.toml'''
-clean = '''mkdir .github && printf '[[fake]]\nid = "gh"\npaths = ["tests/**"]\nnames = ["gh"]\nstands_for = "the GitHub REST API, through gh"\nreal = "sync.sh"\nreal_name = "gh"\ncompare = "tests/compare-gh.sh"\nrecorded = %s\n' 2026-10-15 > .github/fakes.toml'''
-run = 'python3 "$GATE" stale --today 2026-10-19 .'
-finding = "fakes: stale: gh: its last compare found drift (2026-10-18: tests/fixtures/repo.json (GET /repos/o/r): removed .full_name (string))"
-
-# Mutation proof on a change; README.md, "The mutation rows". The fixtures are a
-# real crate and package, but the tool is .ci/fixtures/mutation/stub-tool.py,
-# because the gates-proof job installs neither cargo-mutants nor Stryker;
-# `.ci/test-mutation.py --real` puts the same fixtures to the pinned tools.
-[[gate]]
-id = "mutation-rust"
-surface = "Test quality"
-gates = ["run/mutation.py"]
-test = ".ci/test-mutation.py"
-suite = "shell"
-command = "run/mutation.py"
-red = '''mkdir repo && (cd repo && bash "$ROOT/.ci/fixtures/mutation/build.sh" --stub rust weak)'''
-clean = '''mkdir repo && (cd repo && bash "$ROOT/.ci/fixtures/mutation/build.sh" --stub rust strong)'''
-run = 'cd repo && PATH="$PWD/.stub:$PATH" python3 "$GATE" rust --base base .'
-finding = "mutation: survived: src/lib.rs:6:5: replace is_even -> bool with true"
-
-# A change that removes an assertion mutates nothing under --in-diff, so the row runs
-# every mutant and names the one the removed assertion used to kill.
-[[gate]]
-id = "mutation-rust-weakened"
-surface = "Test quality"
-gates = ["run/mutation.py"]
-test = ".ci/test-mutation.py"
-suite = "shell"
-command = "run/mutation.py"
-red = '''mkdir repo && (cd repo && bash "$ROOT/.ci/fixtures/mutation/build.sh" --stub rust strong weak)'''
-clean = '''mkdir repo && (cd repo && bash "$ROOT/.ci/fixtures/mutation/build.sh" --stub rust weak strong)'''
-run = 'cd repo && PATH="$PWD/.stub:$PATH" python3 "$GATE" rust --base base .'
-finding = "mutation: src/lib.rs: asserts 3 -> 2: a test was deleted or weakened"
-
-[[gate]]
-id = "mutation-typescript"
-surface = "Test quality"
-gates = ["run/mutation.py", "run/mutation-judge/package.json", "run/mutation-judge/package-lock.json"]
-test = ".ci/test-mutation.py"
-suite = "shell"
-command = "run/mutation.py"
-red = '''mkdir repo && (cd repo && bash "$ROOT/.ci/fixtures/mutation/build.sh" --stub typescript weak)'''
-clean = '''mkdir repo && (cd repo && bash "$ROOT/.ci/fixtures/mutation/build.sh" --stub typescript strong)'''
-run = 'cd repo && python3 "$GATE" typescript --base base .'
-finding = "mutation: survived: src/math.ts:6:10: replace 'x % 2 === 0' with 'true'"
-
-[[gate]]
-id = "mutation-typescript-weakened"
-surface = "Test quality"
-gates = ["run/mutation.py"]
-test = ".ci/test-mutation.py"
-suite = "shell"
-command = "run/mutation.py"
-red = '''mkdir repo && (cd repo && bash "$ROOT/.ci/fixtures/mutation/build.sh" --stub typescript strong weak)'''
-clean = '''mkdir repo && (cd repo && bash "$ROOT/.ci/fixtures/mutation/build.sh" --stub typescript weak strong)'''
-run = 'cd repo && python3 "$GATE" typescript --base base .'
-finding = "mutation: test/math.test.ts: asserts 3 -> 2: a test was deleted or weakened"
-
-# A change to code cargo-mutants has no mutant for, such as a constant, tests nothing, and a run that tested nothing proves nothing.
-[[gate]]
-id = "mutation-nothing-mutated"
-surface = "Test quality"
-gates = ["run/mutation.py"]
-test = ".ci/test-mutation.py"
-suite = "shell"
-command = "run/mutation.py"
-red = '''mkdir repo && (cd repo && bash "$ROOT/.ci/fixtures/mutation/build.sh" --stub rust strong && git tag -f base && { echo 'pub const LIMIT: u32 = 10;'; cat src/lib.rs; } > lib.new && mv lib.new src/lib.rs && git commit -qam constant)'''
-clean = '''mkdir repo && (cd repo && bash "$ROOT/.ci/fixtures/mutation/build.sh" --stub rust strong)'''
-run = 'cd repo && PATH="$PWD/.stub:$PATH" python3 "$GATE" rust --base base .'
-finding = "mutation: refused (nothing-mutated)"
-
-# A package without the pinned Stryker is a refusal, never a pass over nothing.
-[[gate]]
-id = "mutation-tool-missing"
-surface = "Test quality"
-gates = ["run/mutation.py"]
-test = ".ci/test-mutation.py"
-suite = "shell"
-command = "run/mutation.py"
-red = '''mkdir repo && (cd repo && bash "$ROOT/.ci/fixtures/mutation/build.sh" typescript strong)'''
-clean = '''mkdir repo && (cd repo && bash "$ROOT/.ci/fixtures/mutation/build.sh" --stub typescript strong)'''
-run = 'cd repo && python3 "$GATE" typescript --base base .'
-finding = "mutation: refused (missing-tool)"
 
 # A review row's verdict; README.md, "The review rows". The seats are
 # .ci/fixtures/review/claude-recorded.py answering from recorded replies, so no

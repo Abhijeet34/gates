@@ -40,7 +40,7 @@ BUDGET is the repository figure of the instruction-surface budgets, "each
 repository's under 8,000 bytes" (factory plan r5, section 7 "Budgets", and report
 7.2, "a root AGENTS.md of at most 8,000 bytes"). The fleet set every instruction
 budget in bytes or lines, none in words, so none is converted. The home file's
-5,000 bytes and the 200-line cap stay with size-limit.py. A nested AGENTS.md has
+5,250 bytes and the 200-line cap stay with size-limit.py. A nested AGENTS.md has
 no fleet budget and is not judged.
 """
 
