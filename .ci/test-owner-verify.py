@@ -160,8 +160,21 @@ def file_page(text, kind="file", encoding="base64"):
     }
 
 
-def review(user, state, commit):
-    return {"user": user, "state": state, "commit_id": commit}
+# GitHub's review commit_id can name a commit made after the review: a review
+# submitted at 07:44:58 read a merge whose first check suite is 12:46:43
+# (measured 2026-12-08).
+# So a case's head is first seen by GitHub at SEEN, and a review is submitted at
+# REVIEWED, after it, unless the case says otherwise.
+SEEN = "2026-12-08T01:00:00Z"
+REVIEWED = "2026-12-08T02:00:00Z"
+
+
+def review(user, state, commit, at=REVIEWED):
+    return {"user": user, "state": state, "commit_id": commit, "submitted_at": at}
+
+
+def suite(at):
+    return {"created_at": at}
 
 
 TREES = {}
@@ -204,6 +217,13 @@ def run(case):
         page(f"repos/{REPO}/commits/{head}/pulls", case.get("pulls", [pr]))
         for number, reviews in case.get("reviews", {7: []}).items():
             page(f"repos/{REPO}/pulls/{number}/reviews", reviews)
+        suites = case.get("suites", [suite(SEEN)])
+        page(
+            f"repos/{REPO}/commits/{head}/check-suites?per_page=100",
+            suites
+            if isinstance(suites, str)
+            else {"total_count": len(suites), "check_suites": suites},
+        )
         ci = resolve({**GREEN, **{k: case[k] for k in GREEN if k in case}}, head)
         ci_file = case.get("ci_file", file_page("on: pull_request\n"))
         if ci_file is not None:
@@ -491,6 +511,56 @@ def cases():
             dict(files=HOME, reviews=approved()),
             0,
             "owner-verify: pass: Abhijeet34 approved",
+        ),
+        (
+            "an approval whose commit_id names a head GitHub first saw after it refuses",
+            dict(
+                files=HOME,
+                reviews={7: [review(OWNER, "APPROVED", "HEAD", at=REVIEWED)]},
+                suites=[suite("2026-12-08T07:00:00Z"), suite("2026-12-08T07:00:05Z")],
+            ),
+            1,
+            "names the head, which GitHub first shows at 2026-12-08T07:00:00Z,"
+            " after the review at 2026-12-08T02:00:00Z",
+        ),
+        (
+            "an approval in the same second GitHub first saw the head refuses",
+            dict(files=HOME, reviews=approved(), suites=[suite(REVIEWED)]),
+            1,
+            "after the review",
+        ),
+        (
+            "an approval of a head with no check suite refuses",
+            dict(files=HOME, reviews=approved(), suites=[]),
+            1,
+            "GitHub shows no check suite on the head",
+        ),
+        (
+            "one check suite dated before the review is enough",
+            dict(
+                files=HOME,
+                reviews=approved(),
+                suites=[suite("2026-12-08T07:00:00Z"), suite(SEEN)],
+            ),
+            0,
+            "owner-verify: pass: Abhijeet34 approved",
+        ),
+        (
+            "an approval whose head shows no check suite list could not be decided",
+            dict(files=HOME, reviews=approved(), suites="ERR:gh: Forbidden (HTTP 403)"),
+            2,
+            "check-suites",
+        ),
+        (
+            "an approval with no submitted_at could not be decided",
+            dict(
+                files=HOME,
+                reviews={
+                    7: [{"user": OWNER, "state": "APPROVED", "commit_id": "HEAD"}]
+                },
+            ),
+            2,
+            "submitted_at",
         ),
         (
             "an approval at an older commit refuses",
