@@ -39,8 +39,8 @@ expect() {
 expect 'a 201-line AGENTS.md is refused' 1 AGENTS.md 201 10 'AGENTS.md: 201 lines'
 expect 'a 200-line AGENTS.md is accepted' 0 AGENTS.md 200 10
 expect 'a 201-line nested CLAUDE.md is named by its path' 1 apps/desktop/CLAUDE.md 201 10 'apps/desktop/CLAUDE.md: 201 lines'
-expect 'a 5,001-byte home AGENTS.md is refused' 1 home/AGENTS.md 100 51 'home/AGENTS.md: 5100 bytes'
-expect 'a 5,000-byte home AGENTS.md is accepted' 0 home/AGENTS.md 100 50
+expect 'a 5,252-byte home AGENTS.md is refused' 1 home/AGENTS.md 101 52 'home/AGENTS.md: 5252 bytes, over the 5250-byte limit'
+expect 'a 5,250-byte home AGENTS.md is accepted' 0 home/AGENTS.md 105 50
 expect 'the byte cap binds only a file under home' 0 docs/AGENTS.md 100 51
 expect 'another file name is not judged' 0 NOTES.md 500 10
 
