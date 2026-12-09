@@ -9,7 +9,8 @@ with no pull request; 1 a finding; 2 could not decide. Each finding is one line:
 
 title    A Conventional Commits subject, `<type>(<scope>)!: <subject>`, the type
          one of TYPES, at most 72 characters and no trailing period: ~/STANDARDS.md,
-         "Commits", which owns the list. A squash merge makes the title the subject.
+         "Commits", which owns the list. A squash merge makes the title the subject,
+         with " (#<number>)" after it, so the 72 count that suffix.
 body     The sections of .github/PULL_REQUEST_TEMPLATE.md, read from this gates
          checkout rather than the pull request's tree: each required section
          present once, in order, filled, a fenced block where the template has
@@ -143,7 +144,7 @@ def pr_text(title, body):
     raise Undecided(f"pr-text.py exited {out.returncode}: {out.stderr.strip()}")
 
 
-def title_findings(title, length=True):
+def title_findings(title, number, length=True):
     found = []
     m = TITLE.match(title)
     if not m:
@@ -154,8 +155,11 @@ def title_findings(title, length=True):
         found.append(
             f"title: type {m.group('type')!r} is not one of {', '.join(TYPES)}"
         )
-    if length and len(title) > TITLE_MAX:
-        found.append(f"title: {len(title)} characters, over {TITLE_MAX}")
+    subject = f"{title} (#{number})"
+    if length and len(subject) > TITLE_MAX:
+        found.append(
+            f'title: {len(subject)} characters with the " (#{number})" a squash adds, over {TITLE_MAX}'
+        )
     if length and title.rstrip().endswith("."):
         found.append("title: ends in a period")
     return found
@@ -172,7 +176,7 @@ def bump_identity():
 def judge(pr):
     """(class line, findings) for one pull request object."""
     try:
-        title, head = pr["title"], pr["head"]["ref"]
+        title, head, number = pr["title"], pr["head"]["ref"], int(pr["number"])
         user = (pr["user"]["login"], int(pr["user"]["id"]))
         body = pr.get("body") or ""
         if not all(isinstance(v, str) for v in (title, head, body)):
@@ -181,16 +185,16 @@ def judge(pr):
         raise Undecided(f"the event's pull request lacks a field: {e!r}") from e
     who = f"author {user[0]} ({user[1]})"
     if user == DEPENDABOT:
-        found = title_findings(title, length=False)
+        found = title_findings(title, number, length=False)
         if not head.startswith("dependabot/"):
             found.append(f"branch: {head!r} is not under dependabot/")
         return f"{who} is Dependabot: body not checked", found
     if user == ACTIONS and head.startswith("release-please--"):
         return f"{who} is release-please: body not checked", title_findings(
-            title, length=False
+            title, number, length=False
         )
     if user == bump_identity() and head.startswith("gates-lock/"):
-        found = title_findings(title)
+        found = title_findings(title, number)
         if not re.fullmatch(r"gates-lock/[0-9a-f]{12}", head):
             found.append(f"branch: {head!r} is not gates-lock/<12 hex>")
         return (
@@ -201,7 +205,7 @@ def judge(pr):
         sections = template_sections(TEMPLATE.read_text(), 2)
     except OSError as e:
         raise Undecided(f"cannot read the template {TEMPLATE}: {e}") from e
-    found = title_findings(title)
+    found = title_findings(title, number)
     found += [f"body: {f}" for f in shape_findings(sections, body, 2)]
     if not BRANCH_NAME.match(head):
         found.append(
