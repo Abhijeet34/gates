@@ -32,6 +32,7 @@ while [ "$#" -gt 0 ]; do
     Dir::Etc::sourcelist=*) list=${1#*=} ;;
     Dir::Cache::archives=*) cache=${1#*=} ;;
     update)
+      sleep "${UPDATE_SECS:-0}"
       for f in "$parts"/* "$list"; do
         [ -f "$f" ] || continue
         if grep -Eq "${FAIL_ON:-packages\.microsoft\.com}" "$f"; then
@@ -136,6 +137,11 @@ SLOW_ATTEMPTS=9; run "$workdir/etc1"; unset SLOW_ATTEMPTS
 [ "$rc" -ne 0 ] && grep -q 'apt-install: download gave up after 3 attempts that each made no progress for 2s' "$workdir/out" \
   && ! grep -q -- '--no-download' "$workdir/log" \
   && pass "a mirror that stops on every attempt fails named, not at the step timeout" || fail "persistently stalled mirror (rc=$rc): $(cat "$workdir/out")"
+# SECONDS counts whole seconds, so a watchdog comparing with -ge could kill an apt-get
+# that had been quiet for little more than APT_STALL_SECS - 1 (gates#147, 2026-12-09).
+UPDATE_SECS=1.9; export UPDATE_SECS; run "$workdir/etc1"; unset UPDATE_SECS
+[ "$rc" -eq 0 ] && ! grep -q 'apt-install:' "$workdir/out" \
+  && pass "an update quiet for less than APT_STALL_SECS is not killed" || fail "a 1.9s quiet update was killed at a 2s stall bound (rc=$rc): $(cat "$workdir/out")"
 
 # 2026-11-19: every ubuntu.com host was slow but sending. A download that keeps
 # writing for twice the old bound and twice APT_STALL_SECS runs once, to completion.
