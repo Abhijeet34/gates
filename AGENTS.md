@@ -38,8 +38,6 @@ This file is the project's committed home for project-intrinsic agent knowledge:
   `system-maintenance/git-hooks/README.md`, "The gates run together" and "The signature check", owns the design.
 - **`run/gate.py` reads a caller's `.github/gates.toml` (here run in shadow by `gate-shadow.yml`), a registry separate from `.ci/gate-registry.toml`, which proves the gate files this repository ships.**
   Its docstring owns the fold and the promotion of a shadow row; `.ci/test-gate-runner.py` re-runs each case with its control removed, so moving a mutation's anchor text fails the suite until the anchor follows.
-- **`run/permissions-diff.py` refuses any change to security design 7.2's protected surface, its own `SURFACE` and an existing Security row of `.ci/gate-registry.toml` included; its docstring owns what it reads and README.md, "The permissions-diff gate", the mapping.**
-  Changing a Security row or a workflow token therefore needs a class-2 decision once a caller promotes the gate out of shadow.
 - **`verifier/` runs nowhere on `main`: it is the content of the admin-only `verifier` branch, which the maintainer moves with its `activate.sh`.**
   `.ci/test-workflow-policy.sh` does not read its workflow, which holds the App key's environment; `.ci/test-verifier.py` holds it to stricter rules, and README.md, "The verifier branch", owns its invariants.
 - **`run/seats.py` writes the judge's `--review` for a `verified` path: both seats must approve, a hold needs no proof, and an undecided review writes nothing, so the path falls to the owner.**
