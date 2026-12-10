@@ -91,7 +91,9 @@ watched() {
     sleep 1
     now=$(fetched)
     [ "$now" = "$last" ] || { last=$now; quiet=$SECONDS; }
-    if [ $((SECONDS - quiet)) -ge "$stall" ]; then
+    # -gt, not -ge: SECONDS counts whole seconds, so a difference of $stall can be
+    # little more than $stall - 1 real seconds of quiet (gates#147, 2026-12-09).
+    if [ $((SECONDS - quiet)) -gt "$stall" ]; then
       ${sudo[@]+"${sudo[@]}"} kill -TERM "$pid" 2>/dev/null || true
       wait "$pid" || true
       return 3
