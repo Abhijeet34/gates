@@ -697,9 +697,20 @@ def same_size_change_with_base_mtime_commits(script):
         corpus / "cases" / case / "change" / path,
         ns=(stamp.st_atime_ns, stamp.st_mtime_ns),
     )
+    # Git also compares ctime, which differs once the change lands in a later second
+    # than its base: then a copy2 eval commits the change too, and the mutation check
+    # below fails by the clock (gates#149, 2026-12-09). Size and mtime alone are the case.
+    replay = Replay(case)
+    plain = replay.env
+    replay.env = lambda case=None: {
+        **plain(case),
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": "core.trustctime",
+        "GIT_CONFIG_VALUE_0": "false",
+    }
     return expect(
         "a same-size change carrying its base file's mtime",
-        *Replay(case).run_eval(script, corpus=corpus),
+        *replay.run_eval(script, corpus=corpus),
         0,
         f"seats-eval: {case}: plain: caught:",
     )
