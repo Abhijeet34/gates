@@ -201,7 +201,21 @@ CASES = [
         "a title over 72 characters",
         event("feat: " + "x" * 67, BODY, "feat/a-thing", AGENT),
         1,
-        "pr-conventions: title: 73 characters, over 72",
+        'pr-conventions: title: 78 characters with the " (#7)" a squash adds, over 72',
+        None,
+    ),
+    (
+        "a title of 70 characters, over 72 once the squash adds its number",
+        event("feat: " + "x" * 64, BODY, "feat/a-thing", AGENT),
+        1,
+        'pr-conventions: title: 75 characters with the " (#7)" a squash adds, over 72',
+        None,
+    ),
+    (
+        "a title of 67 characters, 72 with its number",
+        event("feat: " + "x" * 61, BODY, "feat/a-thing", AGENT),
+        0,
+        None,
         None,
     ),
     (
