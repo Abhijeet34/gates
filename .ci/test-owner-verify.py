@@ -1176,7 +1176,10 @@ def cases():
             dict(
                 files=HOME,
                 reviews=approved(),
-                runs=[ci_run(12, event="pull_request_review", status="in_progress"), ci_run(11)],
+                runs=[
+                    ci_run(12, event="pull_request_review", status="in_progress"),
+                    ci_run(11),
+                ],
                 jobs={11: [job(1101)], 12: [job(1200, name="shell")]},
                 check_runs=[check_run(1101)],
                 wait=0,
