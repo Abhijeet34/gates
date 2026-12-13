@@ -649,7 +649,7 @@ shadow_since = {since}
 
 
 def under_the_runner(script):
-    """The README's row: a red lockfile is shadow, not a block, and an unrelated change leaves it out."""
+    """The documented row (docs/reference/licence-row.md): a red lockfile is shadow, not a block, and an unrelated change leaves it out."""
     gates = Path(tempfile.mkdtemp(dir=workdir))
     (gates / "run").mkdir()
     shutil.copy(script, gates / "run/licence.py")

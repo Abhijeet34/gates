@@ -11,8 +11,8 @@ a channel may move, which sizes and systems are refused, and that every missing
 or wrong piece is a typed refusal. `--real` puts a page with an image missing its
 alt text, and a page whose heading moved, to the real browser; off Linux it
 stubs uname for the pixel cases and says so, since the gate refuses there. It is
-not part of .ci/check.sh until a CI job installs the browser (README.md, "The UI
-rows").
+not part of .ci/check.sh until a CI job installs the browser (docs/reference/ui-rows.md,
+"The UI rows").
 """
 
 import datetime
@@ -542,7 +542,9 @@ CSP = '<meta http-equiv="Content-Security-Policy" content="script-src \'none\'">
 
 def real_cases(seen):
     if not os.environ.get(MODULES_ENV):
-        return [f'--real needs {MODULES_ENV} (README.md, "The UI rows")']
+        return [
+            f'--real needs {MODULES_ENV} (docs/reference/ui-rows.md, "The UI rows")'
+        ]
     pages = fresh_dir()
     (pages / "red.html").write_text(NO_ALT.replace("<title>", CSP + "<title>"))
     (pages / "clean.html").write_text(NO_ALT.replace("<img ", '<img alt="a dot" '))

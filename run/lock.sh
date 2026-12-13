@@ -6,7 +6,7 @@
 #
 # Runs from the gates checkout at the bootstrap's own commit (job.workflow_sha),
 # with the caller's checkout as the working directory, before any locked content
-# runs. README.md, "Pinning", owns the design; each refusal below is one of its
+# runs. docs/reference/shared-workflows.md, "Pinning", owns the design; each refusal below is one of its
 # controls and has a red fixture in .ci/gate-registry.toml.
 set -uo pipefail
 

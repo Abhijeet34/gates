@@ -43,7 +43,7 @@ undecided         zizmor: an `unpinned-uses` finding with GATES_DIR or
 tool-error        the tool crashed, timed out or exited with a status that means
                   neither pass nor finding.
 
-The pins live here and nowhere else; README.md, "The tool rows", owns the install
+The pins live here and nowhere else; docs/reference/tool-rows.md, "The tool rows", owns the install
 and database-refresh steps. Fetching the database is not this script's job: it
 runs with no network, so a database it cannot find is a refusal.
 """
@@ -123,7 +123,7 @@ def tool(name):
     if path is None:
         raise Refused(
             "missing-tool",
-            f"{name} is not on PATH (pinned {PINS[name]}; install steps in README.md)",
+            f"{name} is not on PATH (pinned {PINS[name]}; install steps in docs/reference/tool-rows.md)",
         )
     rc, out = run([path, "--version"], None)
     found = re.search(r"\d+\.\d+\.\d+", out.splitlines()[0] if out else "")
@@ -295,7 +295,7 @@ def database_files():
     if not folder:
         raise Refused(
             "missing-database",
-            f"{DB_ENV} is not set (refresh steps in README.md)",
+            f"{DB_ENV} is not set (refresh steps in docs/reference/tool-rows.md)",
         )
     zips = sorted(Path(folder).rglob("all.zip"))
     if not zips:

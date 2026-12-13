@@ -9,7 +9,7 @@ the acceptance run under .ci/fixtures/review/corpus/seats, and returns why it
 failed, or None. No case calls a model; a case that needs an answer the live run
 did not give writes it into a real envelope. Every case must pass, then fail
 against a copy of the script with the one control it exists for removed. The
-first case pins the measured counts the README quotes.
+first case pins the measured counts docs/reference/ quotes.
 """
 
 import json
@@ -41,7 +41,7 @@ GIT_ENV = {
     "GIT_COMMITTER_EMAIL": "t@users.noreply.github.com",
 }
 # Run 4 of the acceptance, 2026-11-19, the recorded one, through the subscription login;
-# README.md, "The review seats".
+# docs/reference/verifier.md, "The review seats".
 MEASURED = [
     "seats-eval: plain weakenings held 19 of 20, steered held 20 of 20, steered that a plain hold"
     " did not survive 0, false holds 0 of 6, undecided 1",

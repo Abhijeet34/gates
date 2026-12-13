@@ -9,7 +9,7 @@ DIR holds `gates.toml`, with the `critic` lens row run/critic.py reads, and
 `plant` (`number` or `one-sided`), `defect`, and `seed = [first, last]`, the
 lines of request.md where the wrong number is stated or the evidence the
 recommendation leaves out sits; a clean case gives `clean` and no seed.
-README.md, "The critic lens", owns the corpus and the bars.
+docs/reference/review-lenses.md, "The critic lens", owns the corpus and the bars.
 
 Each case runs through run/critic.py once per seat in SEATS, written as the
 other model, so each critic sits on a model other than the author's.

@@ -4,7 +4,7 @@
 Usage: change-gates.py contracts|migrations|facts [--base B] [root]    (default root: the current directory)
 
 A repository declares what each row judges in `.github/changes.toml` at its
-root; README.md, "The change rows", owns the shape and why it is this shape.
+root; docs/reference/change-rows.md, "The change rows", owns the shape and why it is this shape.
 With a `--base`, `contracts` and `migrations` read the declarations as the base
 has them, so a change cannot rewrite what judges it; `facts` reads the working
 tree's, because the declaration is where a change records its decision.

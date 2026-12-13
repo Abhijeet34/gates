@@ -34,7 +34,7 @@ shape     Every document has a kind, by its place under docs/ or by a [[doc]]
           kinds, surfaces and template numbers are known, every document its
           `surfaces` require exists, and a reference document is a [[contract]]
           snapshot. A document on an older template only prints an `outdated`
-          line. README.md, "The documentation rows", owns the rules.
+          line. docs/reference/documentation-rows.md, "The documentation rows", owns the rules.
 
 BUDGET is the repository figure of the instruction-surface budgets, "each
 repository's under 8,000 bytes" (factory plan r5, section 7 "Budgets", and report
@@ -82,7 +82,7 @@ BY_DIR = {
     "docs/postmortems/": "postmortem",
     "docs/spec/": "spec",
 }
-# What each surface requires (R in README.md, "The documentation rows"): (kind, file name or None, where it goes).
+# What each surface requires (R in docs/reference/documentation-rows.md, "The documentation rows"): (kind, file name or None, where it goes).
 THREAT = ("explanation", "threat-model.md", "docs/explanation/threat-model.md")
 REFERENCE = ("reference", None, "docs/reference/<surface>.md")
 TUTORIAL = ("tutorial", None, "docs/getting-started.md")

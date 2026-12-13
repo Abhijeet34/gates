@@ -1,5 +1,5 @@
 # Who a gates release reaches, and when. bin/gates.py reads this and nothing
-# else; README.md, "Bumping", owns the design.
+# else; docs/reference/shared-workflows.md, "Bumping", owns the design.
 #
 # A stage opens once every repository of the stage before it has the release
 # merged on its default branch, with green checks on that merge, and that

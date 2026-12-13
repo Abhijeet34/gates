@@ -9,7 +9,7 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 - **`gitleaks dir .` in `.ci/check.sh` scans ignored directories too**, so an untracked log quoting a fixture value fails `secrets` locally while CI passes.
   Validate in a clean clone before reading that failure as the branch's.
 - **Each `shared-*.yml` is a bootstrap; the gate is a `run/` script it runs from a checkout of `job.workflow_repository` at the commit the caller's `.github/gates.lock` (absent here) names, or at `job.workflow_sha` when there is none.**
-  `run/lock.sh` decides that commit and owns the controls; README.md, "Pinning", owns the design.
+  `run/lock.sh` decides that commit and owns the controls; docs/reference/shared-workflows.md, "Pinning", owns the design.
   Logic belongs in `run/`, which a lock bump moves, while YAML moves only with a workflow-file pin bump.
   From a private repository that checkout answers `Not Found` with the caller's token (measured 2026-09-16), so the bootstraps need this repository to be public for any other repository to use them.
 - **Every `run/` script runs on the runner as `bash -e`, so its contract test runs it with `bash -e`.**
@@ -30,7 +30,7 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 - **Every gate has a `.ci/gate-registry.toml` row with executable `red` and `clean` inputs, a `run` and a `finding`, which `.ci/check.sh gates-proof` executes; its comment there owns the verdicts.**
   It also fails on an unregistered gate file or a test no suite runs.
   Adding a workflow, hook, `run/` file or `.ci` script means adding its row in the same commit; a git-lfs shim or an installer goes under `[[exempt]]` with a reason.
-- **`bin/gates.py bump` and `rollback` move a caller's `.github/gates.lock` (absent here); README.md, "Bumping", owns the design and `bin/rollout.toml` the stages.**
+- **`bin/gates.py bump` and `rollback` move a caller's `.github/gates.lock` (absent here); docs/reference/shared-workflows.md, "Bumping", owns the design and `bin/rollout.toml` the stages.**
   `createCommitOnBranch` keeps a modified file's mode but adds every new file `100644` (measured 2026-10-16), so a caller missing a synced hook is refused and needs one `sync.sh` push first.
   `.ci/test-bump.py` runs it against fixture callers through `.ci/fixtures/gh-stub.py`, which models that; change both together.
 - **The machine-wide pre-push starts its four gates together and prints each one's output whole; a new gate is a `start` line in `system-maintenance/git-hooks/pre-push` plus a `PAYLOAD` row in `install.sh`, in the order its comment gives.**
@@ -39,9 +39,9 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 - **`run/gate.py` reads a caller's `.github/gates.toml` (here run in shadow by `gate-shadow.yml`), a registry separate from `.ci/gate-registry.toml`, which proves the gate files this repository ships.**
   Its docstring owns the fold and the promotion of a shadow row; `.ci/test-gate-runner.py` re-runs each case with its control removed, so moving a mutation's anchor text fails the suite until the anchor follows.
 - **`verifier/` runs nowhere on `main`: it is the content of the admin-only `verifier` branch, which the maintainer moves with its `activate.sh`.**
-  `.ci/test-workflow-policy.sh` does not read its workflow, which holds the App key's environment; `.ci/test-verifier.py` holds it to stricter rules, and README.md, "The verifier branch", owns its invariants.
+  `.ci/test-workflow-policy.sh` does not read its workflow, which holds the App key's environment; `.ci/test-verifier.py` holds it to stricter rules, and docs/reference/verifier.md, "The verifier branch", owns its invariants.
 - **`run/seats.py` writes the judge's `--review` for a `verified` path: both seats must approve, a hold needs no proof, and an undecided review writes nothing, so the path falls to the owner.**
-  The `review` job alone reads `CLAUDE_CODE_OAUTH_TOKEN`, and `verifier/review.sh` pins the CLI by sha512; a CLI or seat-model change re-records with `run/seats-eval.py --record` live before it lands. README.md, "The review seats", owns the rule and the measurement.
+  The `review` job alone reads `CLAUDE_CODE_OAUTH_TOKEN`, and `verifier/review.sh` pins the CLI by sha512; a CLI or seat-model change re-records with `run/seats-eval.py --record` live before it lands. docs/reference/verifier.md, "The review seats", owns the rule and the measurement.
 
 ## Maintaining this file
 

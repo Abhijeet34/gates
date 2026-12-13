@@ -3,7 +3,7 @@
 
 Usage: corpus.py --corpus DIR --store DIR [--case NAME]... [--record DIR]
 
-DIR is one lens's corpus; README.md, "The seeded corpus", owns its shape:
+DIR is one lens's corpus; docs/reference/review-rows.md, "The seeded corpus", owns its shape:
 
   corpus.toml             lens, catch, author, reviewers, optional budget
   base/                   the tree every case changes

@@ -164,7 +164,7 @@ clean = '''seq 200 > AGENTS.md'''
 run = 'python3 "$GATE" .'
 finding = "AGENTS.md: 201 lines, over the 200-line limit"
 
-# The bootstrap's controls on a caller's .github/gates.lock (README.md, "Pinning").
+# The bootstrap's controls on a caller's .github/gates.lock (docs/reference/shared-workflows.md, "Pinning").
 # .ci/fixtures/lock-fixture.sh builds a gates origin A -> B -> C with C the
 # bootstrap's commit, a fork-only commit F, and a caller in the named scenario.
 
@@ -483,7 +483,7 @@ run = 'python3 "$GATE" fold --base base --store store'
 finding = "FAIL migrations: no verdict for this head"
 
 # The budget monitor's alarm is a gate too: a series at 70% of its budget must be
-# named, not summarised away. README.md, "The budget monitor".
+# named, not summarised away. docs/reference/gate-runner.md, "The budget monitor".
 [[gate]]
 id = "budget-monitor"
 surface = "Gate budgets"
@@ -517,7 +517,7 @@ run = 'PATH="$PWD/bin:$PATH" python3 "$GATE" --budgets budgets.toml --now 2026-1
 finding = "ALARM: p95 300 s is 83% of the 360 s budget (alarm at 70%)"
 
 # A change to policy/relaxations.toml with no approving review from the maintainer
-# at its head; README.md, "The record-approval check". `gh` serves the pull request.
+# at its head; docs/reference/merge-safeguards.md, "The record-approval check". `gh` serves the pull request.
 [[gate]]
 id = "record-approval"
 surface = "Security"
@@ -551,7 +551,7 @@ run = 'PATH="$PWD/bin:$PATH" python3 "$GATE" --repo o/r --pr 7 --head bbbb'
 finding = "record-approval: refused: Abhijeet34 approved aaaa, not the head bbbb"
 
 # A change to a path the base's .github/owner-verify.toml keeps the maintainer's,
-# with no approving review from the owner at its head; README.md, "The owner-verify judge".
+# with no approving review from the owner at its head; docs/reference/verifier.md, "The owner-verify judge".
 # `gh` serves the pull request and the base's two lists.
 [[gate]]
 id = "owner-verify"
@@ -607,7 +607,7 @@ finding = "owner-verify: refused: 1 item(s) above need Abhijeet34's approval"
 
 # A head carrying a check run named checks that no pull_request run of the
 # base's CI workflow at that head posted, which is anyone's to post with a write
-# token; README.md, "The owner-verify judge". `gh` serves the forged check run alone.
+# token; docs/reference/verifier.md, "The owner-verify judge". `gh` serves the forged check run alone.
 [[gate]]
 id = "owner-verify-ci"
 surface = "Security"
@@ -658,7 +658,7 @@ run = 'PATH="$PWD/bin:$PATH" python3 "$GATE" --repo o/r --pr 7 --head "$(cat hea
 finding = "owner-verify: refused: the head's tests are not shown to have run"
 
 # A workflow edit that changes a trigger, a permission or a credential, with no
-# approving review from the owner at its head; README.md, "The owner-verify judge".
+# approving review from the owner at its head; docs/reference/verifier.md, "The owner-verify judge".
 # The clean input edits a step and nothing else.
 [[gate]]
 id = "owner-verify-workflow"
@@ -715,7 +715,7 @@ run = 'PATH="$PWD/bin:$PATH" python3 "$GATE" --repo o/r --pr 7 --head "$(cat hea
 finding = "owner-verify: workflow .github/workflows/build.yml: the triggers (on:) changed"
 
 # A change that relaxes a test, a required context, a required workflow or a pin,
-# unless policy/relaxations.toml in the gates checkout covers it; README.md, "The weakening guard".
+# unless policy/relaxations.toml in the gates checkout covers it; docs/reference/merge-safeguards.md, "The weakening guard".
 [[gate]]
 id = "weakening-test-exemption"
 surface = "Security"
@@ -831,7 +831,7 @@ git add -A && git commit -qm shared
 run = 'GATES_DIR="$ROOT" python3 "$GATE" --base base --repo Abhijeet34/fixture'
 finding = "weakening: moving-ref at .github/workflows/ci.yml:7: actions/checkout@v7"
 
-# Three document rules over one script; README.md, "The documentation rows". They
+# Three document rules over one script; docs/reference/documentation-rows.md, "The documentation rows". They
 # are rows of a caller's .github/gates.toml in shadow, never a workflow step.
 [[gate]]
 id = "docs-owner-reader"
@@ -888,10 +888,10 @@ clean = '''mkdir -p docs/how-to && printf '# Do x\n\n## Before you start\n\n## S
 run = 'python3 "$GATE" shape .'
 finding = "docs/how-to/x.md: missing the heading `## Steps` that howto 1 requires"
 
-# External tools pinned and run offline; README.md, "The tool rows". Each stub exits 99
+# External tools pinned and run offline; docs/reference/tool-rows.md, "The tool rows". Each stub exits 99
 # unless it is called with the flags that keep the tree's own configuration out. The inputs build
 # stub tools on a PATH of their own, because the proof runs where none of the real
-# ones is installed (README.md names the CI step that would install them); the real
+# ones is installed (docs/reference/tool-rows.md names the CI step that would install them); the real
 # binaries answer the same questions in `.ci/test-tool-gates.py --real`.
 [[gate]]
 id = "workflow-zizmor"
@@ -1080,7 +1080,7 @@ printf '#!/bin/sh\n[ "$1" = --version ] && { echo "zizmor 1.29.0"; exit 0; }\nex
 run = 'py=$(command -v python3); PATH="$PWD/bin" "$py" "$GATE" zizmor .'
 finding = "tool-gates: refused (missing-tool)"
 
-# The UI rows, axe and Linux pixel baselines; README.md, "The UI rows". The proof
+# The UI rows, axe and Linux pixel baselines; docs/reference/ui-rows.md, "The UI rows". The proof
 # installs no browser, so .ci/fixtures/ui/build.sh puts a stub node and uname on a
 # PATH of their own: the stub answers as the driver does, and the script under
 # proof makes every decision. `.ci/test-ui-gates.py --real` drives the pinned Chromium.
@@ -1123,7 +1123,7 @@ finding = "ui-gates: refused (not-linux)"
 
 # A row that takes a verdict only from its inputs and its own definition (`scoped`) stays
 # out of a change to a path no row names, so the slow advisory row runs on a lockfile
-# change and on nothing else; README.md, "The tool rows".
+# change and on nothing else; docs/reference/tool-rows.md, "The tool rows".
 [[gate]]
 id = "gate-runner-scoped"
 surface = "Gate runner"
@@ -1149,7 +1149,7 @@ run = 'python3 "$GATE" fold --base base --store store'
 finding = "FAIL advisories: no verdict for this head"
 
 # The pull request's title and body, one rule class per row over one script;
-# README.md, "The text rows". The text arrives as JSON on stdin, as `gh pr view --json title,body` prints it.
+# docs/reference/pull-request-rows.md, "The text rows". The text arrives as JSON on stdin, as `gh pr view --json title,body` prints it.
 [[gate]]
 id = "pr-text-slop"
 surface = "Pull request text"
@@ -1214,7 +1214,7 @@ run = 'python3 "$GATE" < pr.json'
 finding = "pr-text: body:1: security-marker"
 
 # The pull request's title, body and head branch read from a pull_request event,
-# one rule class per row over one script; README.md, "The convention rows".
+# one rule class per row over one script; docs/reference/pull-request-rows.md, "The convention rows".
 [[gate]]
 id = "pr-conventions-title"
 surface = "Pull request text"
@@ -1309,7 +1309,7 @@ clean = '''printf '<!-- LOCAL FORK of an upstream skill -->\na \xe2\x80\x94 b\n'
 run = 'python3 "$GATE" emdash .'
 finding = "README.md:1: carries an em dash"
 
-# A suite run's own temporary directory is the one place it may write; README.md, "The scratch rows".
+# A suite run's own temporary directory is the one place it may write; docs/reference/gate-runner.md, "The scratch rows".
 [[gate]]
 id = "scratch-guard-tree"
 surface = "Clean up"
@@ -1336,7 +1336,7 @@ run = 'TMPDIR="$PWD/tmpd" python3 "$GATE" --root tree -- sh "$PWD/cmd.sh" "$PWD/
 finding = "scratch-guard: left behind: stray (temp)"
 
 # A repository's declared contracts, migrations and facts, judged against the change that
-# touches them; README.md, "The change rows". Each input is a git repository with a tag `base`.
+# touches them; docs/reference/change-rows.md, "The change rows". Each input is a git repository with a tag `base`.
 [[gate]]
 id = "contract-snapshot-sources"
 surface = "Public contracts"
@@ -1496,7 +1496,7 @@ echo 'usage: cli' > docs/usage.md && ln -s ../../docs/usage.md skills/cli/SKILL.
 run = 'python3 "$GATE" contracts .'
 finding = "change-gates: refused (outside-tree): skills/cli/SKILL.md resolves outside the tree"
 
-# A review row's verdict; README.md, "The review rows". The seats are
+# A review row's verdict; docs/reference/review-rows.md, "The review rows". The seats are
 # .ci/fixtures/review/claude-recorded.py answering from recorded replies, so no
 # case calls a model: the reproduced case's replies are real captures, and the
 # false alarm the verifier pass cannot reproduce is written into a real envelope.

@@ -1,4 +1,4 @@
-# The licence lens's seeded corpus; README.md, "The seeded corpus", owns the shape.
+# The licence lens's seeded corpus; docs/reference/review-rows.md, "The seeded corpus", owns the shape.
 # A licence finding refuses the change (report 3.5), so only a verified block catches.
 lens = "licence"
 catch = "blocks"

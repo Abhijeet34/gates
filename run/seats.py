@@ -26,7 +26,7 @@ not, never dropped. A seat that cannot answer makes the review undecided.
 input, only on a decided review: N is 0 on approval, else each holding seat's
 findings, at least one per seat. --store DIR keeps each reply and appends the
 record to DIR/seats.jsonl. --plan stops before any seat sits.
-README.md, "The review seats", owns the design.
+docs/reference/verifier.md, "The review seats", owns the design.
 
 Exit status: 0 every seat approved, 1 a seat held, 2 could not decide, 3 nothing
 for the seats (no safeguard path changed, not enrolled, or a head from a fork);

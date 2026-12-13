@@ -22,7 +22,7 @@ stamp   print the pins and the versions UI_GATES_MODULES holds, as the runner's
 
 These are fac browse's two gate rules (its `browse.A11yGate` and
 `browse.PixelGate`) on the same pins, driven by run/ui-gates.mjs through
-Playwright rather than through a fac workspace lease; README.md, "The UI rows",
+Playwright rather than through a fac workspace lease; docs/reference/ui-rows.md, "The UI rows",
 owns why and the install.
 
 Exit status: 0 pass, 1 a finding, 2 could not decide. Every exit 2 prints
@@ -83,7 +83,7 @@ def browse(verb, page, arg):
         raise Refused(
             "missing-tool",
             f"{MODULES_ENV} is not set to a node_modules holding Playwright {PINS['playwright']}"
-            f" and axe-core {PINS['axe-core']} (install steps in README.md)",
+            f" and axe-core {PINS['axe-core']} (install steps in docs/reference/ui-rows.md)",
         )
     argv = [node, str(DRIVER), modules, verb, page_url(page), arg]
     try:

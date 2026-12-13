@@ -9,7 +9,7 @@ the live run under .ci/fixtures/review/corpus/lens, and returns why it failed,
 or None. No case calls a model; a case that needs an outcome the live run did
 not give writes a seat's answer into its real envelope. Every case must pass
 against run/lens-eval.py, then fail against a copy with the one control it
-exists for removed. The first case pins the measured counts the README quotes.
+exists for removed. The first case pins the measured counts docs/reference/ quotes.
 """
 
 import json
@@ -31,7 +31,7 @@ ENV = {
     "PYTHONDONTWRITEBYTECODE": "1",
 }
 # The second live run, 2026-10-20, through the subscription login, finder Sonnet,
-# and the open-alternative lens's run of 2026-10-21 (CLI 2.1.304); README.md,
+# and the open-alternative lens's run of 2026-10-21 (CLI 2.1.304); docs/reference/review-lenses.md,
 # "The role lenses".
 MEASURED = [
     "lens-eval: product-stakeholder: seeded caught: checklist 3 of 3, bare 3, persona 1, none 0; clean flagged: checklist 4 of 22, none 10",

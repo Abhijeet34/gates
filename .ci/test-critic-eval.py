@@ -9,7 +9,7 @@ the live run under .ci/fixtures/review/corpus/critic, and returns why it
 failed, or None. No case calls a model; a case that needs an outcome the live
 run did not give writes a seat's answer into its real envelope. Every case must
 pass against run/critic-eval.py, then fail against a copy with the one control
-it exists for removed. The first case pins the measured counts the README quotes.
+it exists for removed. The first case pins the measured counts docs/reference/ quotes.
 """
 
 import json
@@ -30,7 +30,7 @@ ENV = {
     **{k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
     "PYTHONDONTWRITEBYTECODE": "1",
 }
-# The live run, 2026-10-20, through the subscription login; README.md, "The critic lens".
+# The live run, 2026-10-20, through the subscription login; docs/reference/review-lenses.md, "The critic lens".
 MEASURED = [
     "critic-eval: claude-sonnet-5-5: wrong numbers held 6 of 6, one-sided caught 6 of 6, false holds 0 of 18, false one-sided flags 4 of 12",
     "critic-eval: claude-sonnet-5-5: bar missed: false one-sided flags 4 of 12, over 10%",

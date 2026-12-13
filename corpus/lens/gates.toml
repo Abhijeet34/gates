@@ -1,6 +1,6 @@
 # The seed role lenses, as `kind = "lens"` rows of a caller's .github/gates.toml.
 # A caller copies the rows it wants; run/review.py --class assigns them by class
-# and touched path. README.md, "The role lenses", owns the design and the eval
+# and touched path. docs/reference/review-lenses.md, "The role lenses", owns the design and the eval
 # (run/lens-eval.py) that measures them on corpus/lens/cases.
 #
 # The seven product lenses are the product-lifecycle playbook's (its roles.md), for
