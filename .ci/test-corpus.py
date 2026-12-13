@@ -9,7 +9,7 @@ whose recorded `claude` answers from the real seat replies captured on
 No case calls a model; a case that needs an outcome the live run did not give
 writes the finder's answer into its real envelope. Every case must pass against
 run/corpus.py, then fail against a copy with the one control it exists for
-removed. The first case pins the measured counts the README quotes.
+removed. The first case pins the measured counts docs/reference/ quotes.
 """
 
 import json

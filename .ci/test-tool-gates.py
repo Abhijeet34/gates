@@ -12,7 +12,7 @@ is called with the flags in GUARDS, so a call that could reach the network, or
 read configuration from the tree under review, fails here. `--real` is the same
 questions put to the real binaries, including a tree that plants each
 configuration the tool would read; .ci/check.sh runs it only under CI, where
-ci.yml installs them (README.md, "The tool rows").
+ci.yml installs them (docs/reference/tool-rows.md, "The tool rows").
 """
 
 import datetime

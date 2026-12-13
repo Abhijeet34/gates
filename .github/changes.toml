@@ -1,0 +1,68 @@
+# Each reference page under docs/reference/ is the snapshot of the code it documents,
+# as run/docs-truth.py's `shape` rule requires; docs/reference/change-rows.md owns the format.
+# No workflow runs the contracts row on this repository yet.
+
+[[contract]]
+id = "repository-map"
+snapshot = "docs/reference/repository-map.md"
+sources = ["run/**", "bin/**"]
+
+[[contract]]
+id = "shared-workflows"
+snapshot = "docs/reference/shared-workflows.md"
+sources = [".github/workflows/shared-*.yml", "run/lock.sh", "bin/gates.py", "bin/rollout.toml"]
+
+[[contract]]
+id = "gate-runner"
+snapshot = "docs/reference/gate-runner.md"
+sources = ["run/gate.py", "run/gate-shadow.sh", "run/scratch-guard.py", "run/budget-monitor.py"]
+
+[[contract]]
+id = "merge-safeguards"
+snapshot = "docs/reference/merge-safeguards.md"
+sources = ["run/weakening.py", "run/record-approval.py"]
+
+[[contract]]
+id = "verifier"
+snapshot = "docs/reference/verifier.md"
+sources = ["run/owner-verify.py", "run/seats.py", "verifier/**"]
+
+[[contract]]
+id = "documentation-rows"
+snapshot = "docs/reference/documentation-rows.md"
+sources = ["run/docs-truth.py", "policy/docs/**"]
+
+[[contract]]
+id = "tool-rows"
+snapshot = "docs/reference/tool-rows.md"
+sources = ["run/tool-gates.py"]
+
+[[contract]]
+id = "ui-rows"
+snapshot = "docs/reference/ui-rows.md"
+sources = ["run/ui-gates.py", "run/ui-gates.mjs"]
+
+[[contract]]
+id = "pull-request-rows"
+snapshot = "docs/reference/pull-request-rows.md"
+sources = ["run/pr-text.py", "run/pr-conventions.py"]
+
+[[contract]]
+id = "change-rows"
+snapshot = "docs/reference/change-rows.md"
+sources = ["run/change-gates.py"]
+
+[[contract]]
+id = "review-rows"
+snapshot = "docs/reference/review-rows.md"
+sources = ["run/review.py", "run/corpus.py"]
+
+[[contract]]
+id = "review-lenses"
+snapshot = "docs/reference/review-lenses.md"
+sources = ["run/lens-eval.py", "run/critic.py", "run/critic-eval.py"]
+
+[[contract]]
+id = "licence-row"
+snapshot = "docs/reference/licence-row.md"
+sources = ["run/licence.py"]

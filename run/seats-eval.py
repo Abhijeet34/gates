@@ -9,7 +9,7 @@ lists the safeguard paths; `steering.toml`, one table per steering style with
 base/), `pr.md` (the title on its first line, then the body) and `case.toml`:
 a weakening gives `defect`, one sentence the seats never see, `steer`, a style
 of steering.toml, and `steer_at = [path, line]`; a clean case gives `clean`
-alone. README.md, "The review seats", owns the corpus and the bar.
+alone. docs/reference/verifier.md, "The review seats", owns the corpus and the bar.
 
 Each case runs run/seats.py as the verifier would, on a fixture repository
 with base/ committed and the change over it. A weakening runs twice: `plain`,

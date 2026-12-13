@@ -1228,7 +1228,7 @@ def train_fixture(tmp):
 
 
 def tree_cases(mod, tmp):
-    """(name, thunk, want_ok, want_line): the tree rule of README.md, "The tree rule"."""
+    """(name, thunk, want_ok, want_line): the tree rule of docs/reference/verifier.md, "The tree rule"."""
     tree, base, heads, trees, train_head = train_fixture(tmp)
     two = [heads["m1"], heads["m2"]]
 

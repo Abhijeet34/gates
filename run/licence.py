@@ -12,7 +12,7 @@ that node_modules, which `pnpm install` would leave in place; a crate's from
 `cargo metadata --offline`, run from outside the tree so that none of the tree's cargo or toolchain configuration applies; for a uv.lock package, which records
 none, the policy's `[declared]` entry; for a vendored file, its own
 `SPDX-License-Identifier` in its first 30 lines, else a `[declared]` path entry.
-README.md, "The licence row", owns the policy's shape.
+docs/reference/licence-row.md, "The licence row", owns the policy's shape.
 
 The expression is read as SPDX: `OR` takes its best alternative, `AND` its worst
 part, and an id is `allowed`, `review` or `refused` by the list that names it,

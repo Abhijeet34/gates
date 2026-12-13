@@ -16,7 +16,7 @@ The browser is needed twice, to confirm the App and to install it. The local
 listener on 127.0.0.1 refuses a callback whose `state` is not this run's,
 exchanges the code once, and replies with no secret; the key goes from the
 conversion's reply to `gh secret set` on stdin and is never in a file or an
-argument list. README.md, "The verifier branch", owns the design.
+argument list. docs/reference/verifier.md, "The verifier branch", owns the design.
 """
 
 import hmac

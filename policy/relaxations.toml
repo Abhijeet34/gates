@@ -1,7 +1,7 @@
 # The only relaxation records run/weakening.py reads. It reads them from the gates
 # checkout ($GATES_DIR), so a file of this name in the tree under review is never read.
 # A record names the finding kinds it covers, the repositories it applies to, and one
-# exact matcher per kind; README.md, "The weakening guard", owns the schema.
+# exact matcher per kind; docs/reference/merge-safeguards.md, "The weakening guard", owns the schema.
 
 # Maintainer decision 2026-10-25: a fleet repository may call gates' shared workflows
 # at @main where it did not pin them before. The guard never lets a record cover a

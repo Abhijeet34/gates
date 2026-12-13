@@ -28,7 +28,7 @@ quote stands. Omitted evidence is printed and recorded with the counter-case for
 the owner, but it never holds (maintainer decision). A seat that times out,
 breaks its budget, answers from another model or unreadably, quotes nothing that
 stands, or leaves fewer than two numbers re-derived is `error`, never a pass.
-README.md, "The critic lens", owns the design and its eval (run/critic-eval.py).
+docs/reference/review-lenses.md, "The critic lens", owns the design and its eval (run/critic-eval.py).
 
 The verdict is appended to DIR/records.jsonl in run/gate.py's record shape, with
 `head` the request's sha256 and `critic` holding the seat, its independence, the
@@ -52,7 +52,7 @@ import gate  # noqa: E402
 import review  # noqa: E402
 
 LENS = "critic"
-# The review rows' pairing (README.md, "The review rows"): Sonnet critiques Opus
+# The review rows' pairing (docs/reference/review-rows.md, "The review rows"): Sonnet critiques Opus
 # work, Opus critiques Sonnet work.
 REVIEWERS = ["claude-sonnet-5-5", "claude-opus-5-5"]
 TOLERANCE = 0.01

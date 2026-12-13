@@ -106,8 +106,9 @@ def case_no_registry(script):
 
 
 def readme_rows():
-    """Every [[gate]] block the README documents for a caller that reads BASE_SHA."""
-    text = (ROOT / "README.md").read_text()
+    """Every [[gate]] block the README and docs/ document for a caller that reads BASE_SHA."""
+    pages = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
+    text = "".join(p.read_text() for p in pages)
     blocks = re.findall(r"```toml\n(.*?)```", text, re.S)
     return [
         row.strip()
@@ -121,7 +122,7 @@ def case_documented_rows_see_base(script):
     # Only what shared-gate-shadow.yml gives the runner step: SHADOW_BASE, never BASE_SHA.
     rows = readme_rows()
     if len(rows) < 2:
-        return f"want the README's BASE_SHA rows, found {len(rows)}"
+        return f"want the documented BASE_SHA rows, found {len(rows)}"
     repo = caller("\n".join(rows))
     # A change to the registry selects every row, scoped ones included.
     with (repo / ".github/gates.toml").open("a") as f:
@@ -142,7 +143,7 @@ def case_documented_rows_see_base(script):
         ["bash", "-e", str(script)], cwd=repo, env=env, capture_output=True, text=True
     )
     if "verdict=undecided" in (store / "shadow-verdict.txt").read_text():
-        return f"the README rows did not load: {proc.stdout[-400:]}"
+        return f"the documented rows did not load: {proc.stdout[-400:]}"
     recs = [json.loads(ln) for ln in (store / "records.jsonl").read_text().splitlines()]
     bad = [r["gate"] for r in recs if "'base'" in r.get("detail", "")]
     if bad:

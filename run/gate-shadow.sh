@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run the caller's gate registry through run/gate.py in shadow and record the
-# verdict, without ever gating. README.md, "The shadow job", owns the design.
+# verdict, without ever gating. docs/reference/gate-runner.md, "The shadow job", owns the design.
 #
 #   GATES_DIR=<gates clone> SHADOW_STORE=<dir outside the tree> [SHADOW_BASE=<sha>] run/gate-shadow.sh
 #
@@ -15,7 +15,7 @@ set -uo pipefail
 : "${SHADOW_STORE:?SHADOW_STORE is unset}"
 # gate.py's NO_BASE: with no base to compare with, every gate is selected.
 base=${SHADOW_BASE:-0000000000000000000000000000000000000000}
-# The caller's registry rows (README.md) read the base as BASE_SHA, which the
+# The caller's registry rows (docs/reference/) read the base as BASE_SHA, which the
 # bootstrap sets only in its lock step, so the rows get it from here.
 export BASE_SHA="$base"
 gate="$GATES_DIR/run/gate.py"

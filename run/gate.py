@@ -36,7 +36,7 @@ selects every gate when a changed path is named by no gate, is the registry or
 is under `.github/`, or when there is no base or no change: over-testing is
 cheap with the cache, under-testing is not. A `scoped` row is the exception for
 the first two: it is for a row too slow to run on an unrelated change (the
-advisory row, README.md, "The tool rows"), so it is selected only when a changed
+advisory row, docs/reference/tool-rows.md, "The tool rows"), so it is selected only when a changed
 path matches its inputs or the registry changes, and an unnamed path or another
 file under `.github/` leaves it out. No base and no change still select it.
 
@@ -49,7 +49,7 @@ by its sha256. Rows and their tool probes run in a sandbox that cannot write
 DIR, so only the runner writes a record, after the row has exited, under the key
 it computed; it reuses a `pass` only from a record it wrote for a confined row,
 and from none at all once any record says a row ran unconfined. A host with no
-sandbox that starts runs every row unconfined and reuses nothing: README.md,
+sandbox that starts runs every row unconfined and reuses nothing: docs/reference/gate-runner.md,
 "The verdict cache", owns the design. `fold` exits 0 only when every selected
 blocking gate's latest record for H is `pass`; a missing, `fail` or `error`
 record refuses.

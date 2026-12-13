@@ -19,7 +19,7 @@ Each finding is matched against the [[relaxation]] records of
 $GATES_DIR/policy/relaxations.toml, the gates checkout, never the tree under
 review, so a change cannot grant itself a policy. The verdict names the policy
 each relaxation matched. A moving ref that replaces a commit pin of the same
-action is never covered. README.md, "The weakening guard", owns the design.
+action is never covered. docs/reference/merge-safeguards.md, "The weakening guard", owns the design.
 
 Exit status: 0 nothing unmatched, 1 refused, 2 could not decide.
 """

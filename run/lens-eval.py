@@ -8,7 +8,7 @@ DIR holds `gates.toml`, the lens rows in run/gate.py's registry shape, and
 (the lens whose class its gap is), `defect`, `seed = [first, last]`, the lines
 of spec.md where the gap sits, and `terms`, words one of which a finding's
 claim must name; a clean case gives `clean` and no seed.
-README.md, "The role lenses", owns the corpus and the bars.
+docs/reference/review-lenses.md, "The role lenses", owns the corpus and the bars.
 
 Each spec is shown to a finder seat as a change adding spec.md, through
 run/review.py's own seat, login check, budgets and finder prompt, once per arm:

@@ -1,6 +1,6 @@
 # Contributing to gates
 
-The fleet's push and merge gates: the gitleaks pre-push hook and rules, the watermark scanner, the machine-wide git hooks, and the shared CI workflows.
+The fleet's push and merge gates: secret and watermark scans, machine-wide git hooks, and shared CI workflows.
 
 gates has one maintainer, Abhijeet Halder, and changes are proposed as pull requests against `main`.
 Open an issue before starting anything larger than a small fix.

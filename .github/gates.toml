@@ -22,7 +22,7 @@ run = "python3 .ci/test-gate-runner.py"
 shadow_since = 2026-10-24
 
 # The pull request's title, body and head branch, read from the event the runner
-# holds; README.md, "The convention rows". The event is not in the tree, so its
+# holds; docs/reference/pull-request-rows.md, "The convention rows". The event is not in the tree, so its
 # digest is a tool probe and enters the key.
 [[gate]]
 id = "pr-conventions"

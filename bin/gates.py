@@ -7,7 +7,7 @@
 Each pull request is one commit that GitHub makes itself, through
 createCommitOnBranch on the builder App's token, so it carries GitHub's verified
 signature. Before anything is written the commit is built in a local clone and
-judged by the run/lock.sh and verify.sh its own CI will run. README.md,
+judged by the run/lock.sh and verify.sh its own CI will run. docs/reference/shared-workflows.md,
 "Bumping", owns the design; bin/rollout.toml holds the stages.
 """
 

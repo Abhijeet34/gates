@@ -60,14 +60,14 @@ Routed, the rule also assigns the registry's `kind = "lens"` rows: a lens whose
 the finder of every row that sits, as a yes or no checklist with its signature
 question, the evidence a finding must carry and its stop rule; `role` is one
 line for tone only. The router never sees a lens, so no agent picks one.
-README.md, "The role lenses", owns the seed rows and their eval.
+docs/reference/review-lenses.md, "The role lenses", owns the seed rows and their eval.
 
 The verdict is appended to DIR/records.jsonl in run/gate.py's record shape, so
 `gate.py fold` reads it: `fail` when a blocking finding is verified, `pass` when
 none is, `error` when the review could not decide: the CLI is missing or logged in
 with anything but the subscription, a seat timed out, broke its token budget,
 answered from another model or named none, or gave no readable answer, the verifier
-pass ran out of time, or this host has no sandbox for a reproducing command. README.md, "The review rows", owns the sources of the rules and budgets.
+pass ran out of time, or this host has no sandbox for a reproducing command. docs/reference/review-rows.md, "The review rows", owns the sources of the rules and budgets.
 
 Exit status: 0 pass, 1 a verified blocking finding, 2 could not decide; with C,
 1 when any row that sat refused, else 2 when any could not decide.

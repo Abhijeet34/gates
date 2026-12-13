@@ -42,14 +42,14 @@ request at that head into the default branch is APPROVED on that commit, so
 the verdict depends on the commit and not on which pull request asked. A
 review's commit_id can name a head made after the review, so the approval
 counts only when a check suite GitHub created on the head is dated before it.
-README.md, "The owner-verify judge", owns the design.
+docs/reference/verifier.md, "The owner-verify judge", owns the design.
 
 With --train FILE, `{"base": SHA, "members": [SHA, ...], "member": I, "head": SHA}`
 naming the judged head as member I, the judge also prints the tree rule's
 verdict in shadow, which never changes its exit status: member I passes while
 main's tip has the tree `git merge-tree` composes from the base and members
 before I, on a green run of the base's CI at the train head whose tree is the
-whole train's. DIR must then hold the base and every member. README.md,
+whole train's. DIR must then hold the base and every member. docs/reference/verifier.md,
 "The tree rule", owns it.
 
 Exit status: 0 pass, 1 refused, 2 could not decide, 3 not enrolled (the base has no
