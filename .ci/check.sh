@@ -84,6 +84,8 @@ check_shell() {
     bash .ci/test-instruction-size-limit.sh || rc=1
     python3 run/instruction-truth/size-limit.py . || rc=1
     bash .ci/test-watermark-scan-workflow.sh || rc=1
+    # The one-job fold of the three scans above, step for step against their workflows.
+    bash .ci/test-light-scans-workflow.sh || rc=1
     # The bootstrap's lock controls, against fixture gates and caller repositories.
     bash .ci/test-lock.sh || rc=1
     # The archive-only apt install the watermark jobs run, against a stub apt-get.

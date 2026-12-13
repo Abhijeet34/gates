@@ -1,6 +1,6 @@
 # Shared workflows reference
 
-How a caller runs the six reusable workflows, pins them to one gates commit, and moves that pin.
+How a caller runs the seven reusable workflows, pins them to one gates commit, and moves that pin.
 
 ## Calling a workflow
 
@@ -21,6 +21,12 @@ The advisories judge counts an alert as fixed by a pull request when the depende
 For an alert filed against a `package.json`, whose npm changes the compare lists under the lockfile only, a `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock` or `pnpm-lock.yaml` in the same directory stands in; a lockfile in another directory, or any other manifest type, gets no such credit (measured 2026-10-25 on pointback PR 139).
 `shared-secret-scan.yml` compares `.gitleaks.toml`, `.githooks/pre-push`, `.githooks/commit-msg` and `.githooks/pre-commit` byte for byte with this repository at the locked commit, so a caller whose synced copy has drifted fails until `.ci/gitleaks/sync.sh <clone>` is re-run.
 Every gate runs from a checkout of this repository, never from the caller's tree, so a caller carries no copy of a scanner and a copy it does carry is never the one run.
+
+`shared-light-scans.yml` runs the steps of `shared-dependency-advisories.yml`, `shared-instruction-truth.yml` and `shared-watermark-scan.yml` in one job, for a caller that runs all three on the same events.
+GitHub bills each job rounded up to the minute, and each of the three takes well under one (medians of 10, 8 and 25 seconds, measured 2026-12-14), so the fold bills one minute where the three bill three.
+Each scan runs once the lock is resolved, whatever an earlier scan did, and the job takes `shared-dependency-advisories.yml`'s inputs and needs its `vulnerability-alerts: read` grant.
+`.ci/test-light-scans-workflow.sh` fails when the fold's steps, permissions or inputs drift from the three workflows, which stay for callers that run one alone.
+A caller's ruleset that requires one of their contexts, such as `watermark / watermark scan`, keeps calling that workflow, because the fold posts one context of its own.
 
 ## Pinning
 
