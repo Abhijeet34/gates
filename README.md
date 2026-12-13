@@ -260,12 +260,12 @@ ci = ".github/workflows/ci.yml"  # optional; this is the default
 Before any row, the head's tests must be shown to have run, and no approval replaces that.
 The judge reads it from the Actions runs and jobs API, not from the check run named `checks`, which anyone holding a token with `checks: write` can post on any commit and which GitHub attributes to app 15368 when a workflow posts it:
 
-- the newest run at the head with event `pull_request` of the workflow at the path `ci` names, which the base must hold, has a job `checks` in its latest attempt that concluded `success`;
+- the newest run at the head with event `pull_request` or `pull_request_review` of the workflow at the path `ci` names, which the base must hold, has a job `checks` in its latest attempt that concluded `success`, because a review re-runs CI so that `record-approval` sees the approval the push's run lacked;
 - every check run named `checks` on the head, from any app and of any conclusion, is the check run of a `checks` job of a `pull_request` or `pull_request_review` run of that workflow at the head.
 
 A head with no such run, a `checks` job not yet ended or not green, or any other check run named `checks` is refused.
 The stub dispatches on a push or a review, which often comes before CI ends, and nothing dispatches it again when CI does; on 2026-12-05 an approval two minutes into CI was refused with "has no job named checks", because a `checks` job that needs every other job is not listed until they end.
-So with `--wait SECONDS` (at most 1200; `classify.sh` passes 900 and its job allows 20 minutes) the judge re-reads the runs every 20 seconds until the newest `pull_request` run has ended, and refuses one still going when the wait runs out, saying the next push or review judges it again.
+So with `--wait SECONDS` (at most 1200; `classify.sh` passes 900 and its job allows 20 minutes) the judge re-reads the runs every 20 seconds until the newest of those runs has ended, and refuses one still going when the wait runs out, saying the next push or review judges it again.
 The wait changes when the judge reads, never what it requires.
 
 The privilege reader compares a workflow's base and head copies from `DIR`, by lines and never as parsed YAML, so it fails closed.

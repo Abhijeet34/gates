@@ -25,9 +25,10 @@ tier list that covers it, in this order:
 A weakening that run/weakening.py finds unmatched refuses the whole change.
 
 The head's tests must be shown to have run, and no approval replaces that: the
-newest run at the head with event pull_request of the workflow at the path the
-base's tier list names in `ci` (default .github/workflows/ci.yml, which the base
-must hold) has, in its latest attempt, a job `checks` that concluded success;
+newest run at the head with event pull_request or pull_request_review of the
+workflow at the path the base's tier list names in `ci` (default
+.github/workflows/ci.yml, which the base must hold) has, in its latest attempt,
+a job `checks` that concluded success;
 and every check run named `checks` on the head, from any app, is the check run
 of a `checks` job of a pull_request or pull_request_review run of that
 workflow at the head. Anyone with a write token can post a check run named
@@ -301,11 +302,9 @@ def ci_ran(repo, head, base, path, wait=0):
             )
             if r["head_sha"] == head and r["path"] == path and r["event"] in CI_EVENTS
         ]
-        newest = max(
-            (r for r in runs if r["event"] == "pull_request"),
-            key=lambda r: r["id"],
-            default=None,
-        )
+        # A review re-runs CI so its record-approval job sees the approval, so the newest
+        # run of either event decides: the push's run failed before the approval came.
+        newest = max(runs, key=lambda r: r["id"], default=None)
         left = deadline - time.monotonic()
         if newest is None or newest["status"] == "completed" or left <= 0:
             break
@@ -317,11 +316,10 @@ def ci_ran(repo, head, base, path, wait=0):
         for r in runs
     }
     notes, failures = [], []
-    pr_runs = [r for r in runs if r["event"] == "pull_request"]
-    if not pr_runs:
-        failures.append(f"ci: no pull_request run of {path} at the head")
+    if newest is None:
+        failures.append(f"ci: no {' or '.join(CI_EVENTS)} run of {path} at the head")
     else:
-        run = max(pr_runs, key=lambda r: r["id"])
+        run = newest
         which = f"run {run['id']} (attempt {run['run_attempt']})"
         mine = [
             j
