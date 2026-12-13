@@ -19,7 +19,7 @@ on:
 # The ruleset's strict status policy makes the tree that lands on main the tree
 # its pull request run tested, so there is no push run to re-verify it. A
 # release commit is the exception: run/lock.sh needs a green `checks` run on the
-# commit itself, which a dispatched run gives it (README.md, "Pinning").
+# commit itself, which a dispatched run gives it (docs/reference/shared-workflows.md, "Pinning").
 # There is no schedule here either: a scheduled run posted a skipped `checks`,
 # and lock.sh reads only the latest one, so main's head that week stopped
 # counting as green.
@@ -52,8 +52,8 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       # `.ci/test-tool-gates.py --real` puts run/tool-gates.py to the pinned tools
-      # and a real npm advisory database. The pins and checksums are the README's
-      # "The tool rows".
+      # and a real npm advisory database. The pins and checksums are in
+      # docs/reference/tool-rows.md, "The tool rows".
       - name: Install zizmor, actionlint and osv-scanner
         run: |
           pipx install zizmor==1.29.0
@@ -187,7 +187,7 @@ jobs:
       - run: .ci/check.sh gates-proof
 
   # A change to policy/relaxations.toml passes only with the maintainer's
-  # approving review at the head; README.md, "The record-approval check".
+  # approving review at the head; docs/reference/merge-safeguards.md, "The record-approval check".
   record-approval:
     name: record approval
     runs-on: ubuntu-24.04

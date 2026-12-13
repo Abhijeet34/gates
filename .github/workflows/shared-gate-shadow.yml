@@ -5,12 +5,12 @@ name: gate shadow (shared)
 # gating: run/gate-shadow.sh exits 0 whatever the gates decided, the runner
 # step is continue-on-error, and a caller keeps this job out of its required
 # status's `needs`. The comparison with the caller's own jobs is read later
-# from the uploaded records; README.md, "The shadow job", owns the design.
+# from the uploaded records; docs/reference/gate-runner.md, "The shadow job", owns the design.
 #
 # This file is a BOOTSTRAP: the trigger, the token's permissions, the runner
 # and the checkouts, which must live in a workflow file. The gate itself runs
 # from the gates commit the caller's .github/gates.lock names, or from this
-# file's own commit when there is no lock; README.md, "Pinning", owns the design.
+# file's own commit when there is no lock; docs/reference/shared-workflows.md, "Pinning", owns the design.
 on:
   workflow_call:
 
@@ -43,7 +43,7 @@ jobs:
 
       # Out of the caller's tree, which the gate reads, then checked out at the
       # commit the caller's .github/gates.lock names once run/lock.sh has
-      # proved it may run; README.md, "Pinning", owns the controls.
+      # proved it may run; docs/reference/shared-workflows.md, "Pinning", owns the controls.
       # `job` is not an allowed context in job-level `env`, only in a step's.
       - name: Resolve the locked gates commit
         env:
