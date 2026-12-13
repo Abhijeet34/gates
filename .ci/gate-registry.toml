@@ -164,6 +164,19 @@ clean = '''seq 200 > AGENTS.md'''
 run = 'python3 "$GATE" .'
 finding = "AGENTS.md: 201 lines, over the 200-line limit"
 
+# The one-job fold of the three rows above, held to their workflows step for step.
+[[gate]]
+id = "light-scans-workflow"
+surface = "Infra and CI config"
+gates = [".github/workflows/shared-light-scans.yml", ".ci/test-light-scans-workflow.sh"]
+test = ".ci/test-light-scans-workflow.sh"
+suite = "shell"
+command = ".ci/test-light-scans-workflow.sh"
+red = '''sed '/run\/watermark-scan.sh/d' "$ROOT/.github/workflows/shared-light-scans.yml" > fold.yml'''
+clean = '''cp "$ROOT/.github/workflows/shared-light-scans.yml" fold.yml'''
+run = 'bash "$GATE" "$PWD/fold.yml"'
+finding = "drifted from its sources"
+
 # The bootstrap's controls on a caller's .github/gates.lock (docs/reference/shared-workflows.md, "Pinning").
 # .ci/fixtures/lock-fixture.sh builds a gates origin A -> B -> C with C the
 # bootstrap's commit, a fork-only commit F, and a caller in the named scenario.
