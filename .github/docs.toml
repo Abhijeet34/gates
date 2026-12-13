@@ -7,8 +7,3 @@ tools = ["git", "gitleaks", "uv", "curl", "osv-scanner", "cargo", "npm"]
 path = "AGENTS.md"
 owner = "maintainer"
 reader = "agents"
-
-[[doc]]
-path = "CLAUDE.md"
-owner = "maintainer"
-reader = "agents"
