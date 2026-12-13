@@ -1,4 +1,4 @@
-# gates
+# <picture><source media="(prefers-color-scheme: dark)" srcset=".github/brand/header-dark.svg"><img alt="gates" src=".github/brand/header-light.svg"></picture>
 
 Pre-push git hooks and reusable GitHub workflows that block leaked secrets and hidden AI watermarks.
 
