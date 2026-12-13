@@ -979,7 +979,7 @@ def cases():
                 files=[{"filename": "README.md"}], runs=[], jobs={}, check_runs=[FORGED]
             ),
             1,
-            "owner-verify: ci: no pull_request run of .github/workflows/ci.yml at the head",
+            "owner-verify: ci: no pull_request or pull_request_review run of .github/workflows/ci.yml at the head",
         ),
         (
             "the owner's approval does not pass a head CI did not run for",
@@ -1017,7 +1017,7 @@ def cases():
                 check_runs=[check_run(1201)],
             ),
             1,
-            "ci: no pull_request run of .github/workflows/ci.yml at the head",
+            "ci: no pull_request or pull_request_review run of .github/workflows/ci.yml at the head",
         ),
         (
             "a push run of the base's workflow does not count",
@@ -1028,7 +1028,7 @@ def cases():
                 check_runs=[check_run(1201)],
             ),
             1,
-            "ci: no pull_request run of .github/workflows/ci.yml at the head",
+            "ci: no pull_request or pull_request_review run of .github/workflows/ci.yml at the head",
         ),
         (
             "a run for another head does not count",
@@ -1037,7 +1037,7 @@ def cases():
                 runs=[{**ci_run(11), "head_sha": OLD}],
             ),
             1,
-            "ci: no pull_request run of .github/workflows/ci.yml at the head",
+            "ci: no pull_request or pull_request_review run of .github/workflows/ci.yml at the head",
         ),
         (
             "a checks job that failed refuses",
@@ -1145,6 +1145,47 @@ def cases():
             ),
             0,
             "owner-verify: pass:",
+        ),
+        (
+            # gates#171, 2026-12-13: record-approval failed the push's run, the approval's run passed.
+            "the approval's review run decides over the push's earlier failed run",
+            dict(
+                files=HOME,
+                reviews=approved(),
+                runs=[ci_run(12, event="pull_request_review"), ci_run(11)],
+                jobs={11: [job(1101, "failure")], 12: [job(1201)]},
+                check_runs=[check_run(1201), check_run(1101, "failure")],
+            ),
+            0,
+            "owner-verify: ci: run 12 (attempt 1) of .github/workflows/ci.yml: checks concluded success",
+        ),
+        (
+            "a push's run after a green review run decides",
+            dict(
+                files=HOME,
+                reviews=approved(),
+                runs=[ci_run(12), ci_run(11, event="pull_request_review")],
+                jobs={11: [job(1101)], 12: [job(1201, "failure")]},
+                check_runs=[check_run(1201, "failure"), check_run(1101)],
+            ),
+            1,
+            "ci: the checks job of run 12 (attempt 1) concluded failure",
+        ),
+        (
+            "a review run still going is waited for, not passed over",
+            dict(
+                files=HOME,
+                reviews=approved(),
+                runs=[
+                    ci_run(12, event="pull_request_review", status="in_progress"),
+                    ci_run(11),
+                ],
+                jobs={11: [job(1101)], 12: [job(1200, name="shell")]},
+                check_runs=[check_run(1101)],
+                wait=0,
+            ),
+            1,
+            "ci: run 12 (attempt 1) is in_progress after waiting 0s",
         ),
         (
             "a tier list naming another CI workflow reads that one",
