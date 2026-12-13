@@ -14,7 +14,7 @@ name: instruction truth (shared)
 # This file is a BOOTSTRAP: the trigger, the token's permissions, the runner
 # and the checkouts, which must live in a workflow file. The gate itself runs
 # from the gates commit the caller's .github/gates.lock names, or from this
-# file's own commit when there is no lock; README.md, "Pinning", owns the design.
+# file's own commit when there is no lock; docs/reference/shared-workflows.md, "Pinning", owns the design.
 #
 # `on: workflow_call` is the only trigger, so this workflow never runs for
 # `gates` on its own - it exists to be called.
@@ -50,7 +50,7 @@ jobs:
 
       # Out of the caller's tree, which the gate reads, then checked out at the
       # commit the caller's .github/gates.lock names once run/lock.sh has
-      # proved it may run; README.md, "Pinning", owns the controls.
+      # proved it may run; docs/reference/shared-workflows.md, "Pinning", owns the controls.
       # `job` is not an allowed context in job-level `env`, only in a step's.
       - name: Resolve the locked gates commit
         env:
