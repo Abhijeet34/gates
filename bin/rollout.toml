@@ -23,8 +23,7 @@ repos = ["automation"]
 name = "fleet"
 hold_days = 5
 repos = [
-  "papertrace", "foliot", "foliot-bench-corpus", "halderworks-design", "halderworks-site",
-  "ops",
+  "papertrace", "foliot", "foliot-bench-corpus", "halderworks-site", "ops",
 ]
 
 # pagesnap is public and runs in its users' browsers, so it takes a release last,
