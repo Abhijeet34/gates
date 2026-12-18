@@ -5,15 +5,12 @@ The axe accessibility and Linux pixel-baseline rows in a pinned Chromium.
 ## The UI rows
 
 `run/ui-gates.py axe|pixel|record|stamp` judges a page (an http(s) URL or an HTML file) in a pinned headless Chromium; its docstring owns the exit statuses and the refusal types.
-It is plan row P3a-ROWS's last two rows, and its rules are the factory's `fac browse` gate rules (`docs/browse.md` there, "The gates"), on the same pins:
+It applies two rules:
 
 - **axe**: axe-core's `wcag2a` and `wcag2aa` rules; a `serious` or `critical` violation is a finding, a `moderate` or `minor` one is printed and passes. axe is evaluated over the debugger protocol, so a page's `script-src 'none'` cannot keep it out.
 - **pixel**: a screenshot at 1280x800 against a baseline PNG; a pixel differs when any 8-bit channel moved by more than 25, two sizes are a finding, and a refusal keeps the screenshot and a diff (the shot faded, each differing pixel red) under `TMPDIR`. It judges only on Linux, where baselines are recorded: elsewhere it is refused `not-linux`, so a Mac's font rasterisation never turns it red. `record` writes a baseline, on Linux too.
 
-**Why not `fac browse` itself.**
-Its verbs answered only inside `fac workspace lease <root> --browse`, which needs a factory home and the clean workspace root of an admitted task, and `fac` is built from a private repository, which a caller's runner cannot check out (see [Pinning](shared-workflows.md#pinning)).
-The factory was retired on 2026-12-06, so `fac browse` no longer runs anywhere.
-So the row runs the same install through Playwright directly (`run/ui-gates.mjs`) and re-states the two rules in `run/ui-gates.py`, PNG decoding included, with no new dependency: Playwright and axe-core are the engine's own pins, and the comparison is the standard library's `zlib`.
+The row runs Playwright directly (`run/ui-gates.mjs`) and holds the two rules in `run/ui-gates.py`, PNG decoding included, with no other dependency: the comparison is the standard library's `zlib`.
 
 | Component | Pin | Checked by |
 | --- | --- | --- |
@@ -23,14 +20,14 @@ So the row runs the same install through Playwright directly (`run/ui-gates.mjs`
 
 **Install.**
 `UI_GATES_MODULES` names a `node_modules` that holds the two packages, and Playwright finds the shell through its own `PLAYWRIGHT_BROWSERS_PATH`.
-Until the factory was retired on 2026-12-06, a machine with `fac browse install` done could point it at `~/.cache/fac/browse/<key>/` and `~/.cache/fac/browse/browsers`; that cache goes with the factory, so install the pins directly:
+Install the pins:
 
 ```bash
 npm install --prefix "$HOME/.cache/ui-gates" --no-save playwright@1.63.0 axe-core@4.13.0
 ```
 
 then `npx playwright install --with-deps chromium-headless-shell` from that directory, and `UI_GATES_MODULES=$HOME/.cache/ui-gates/node_modules`.
-Chromium aborts inside this machine's agent sandbox (Seatbelt), as the factory measured for `fac browse`, so a session runs the real cases with its sandbox off; inside it the row is refused `tool-error`, never passed.
+Chromium aborts inside this machine's agent sandbox (Seatbelt), so a session runs the real cases with its sandbox off; inside it the row is refused `tool-error`, never passed.
 
 **Measured on this machine** (arm64 macOS, 2026-10-24, the pinned install, `.ci/test-ui-gates.py --real`): axe on one page 0.5 to 0.9 s; pixel 0.8 s when the page matches and 1.8 s when it does not, of which about 1 s is the comparison of 1,024,000 pixels in Python.
 The pixel cases ran with `uname` stubbed to Linux, since the gate refuses on a Mac; a run on Linux, where its baselines belong, has not been made, and whether the headless shell starts with its own sandbox on a GitHub-hosted Ubuntu runner is unmeasured.

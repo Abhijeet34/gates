@@ -27,7 +27,7 @@ const fail = e => {
 };
 const browser = await playwright.chromium.launch({ chromiumSandbox: true }).catch(fail);
 try {
-  // The viewport fac browse opens with, so a baseline means the same here and there.
+  // Fixed, so a recorded baseline stays comparable.
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await page.goto(url, { waitUntil: 'load' });
   const out = { versions: { playwright: version('playwright'), browser: browser.version() } };
@@ -35,7 +35,7 @@ try {
     out.versions['axe-core'] = version('axe-core');
     const axe = readFileSync(createRequire(join(modules, 'x.js')).resolve('axe-core/axe.min.js'), 'utf8');
     const opts = { runOnly: { type: 'tag', values: arg.split(',') }, resultTypes: ['violations'] };
-    // Evaluated over the debugger protocol, as fac browse does, so a page's
+    // Evaluated over the debugger protocol, so a page's
     // Content-Security-Policy cannot keep axe out.
     const r = await page.evaluate(`${axe}\n;window.axe.run(document, ${JSON.stringify(opts)})`);
     out.violations = r.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length }));
