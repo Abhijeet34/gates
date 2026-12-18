@@ -20,10 +20,8 @@ record  write the page's screenshot as its baseline; Linux only, as pixel.
 stamp   print the pins and the versions UI_GATES_MODULES holds, as the runner's
         cache-key probe.
 
-These are fac browse's two gate rules (its `browse.A11yGate` and
-`browse.PixelGate`) on the same pins, driven by run/ui-gates.mjs through
-Playwright rather than through a fac workspace lease; docs/reference/ui-rows.md, "The UI rows",
-owns why and the install.
+run/ui-gates.mjs drives the browser through Playwright;
+docs/reference/ui-rows.md, "The UI rows", owns the rules and the install.
 
 Exit status: 0 pass, 1 a finding, 2 could not decide. Every exit 2 prints
 `ui-gates: refused (TYPE): ...`, and TYPE is one of:
