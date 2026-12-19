@@ -136,7 +136,9 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
     rc=$?
 
     # gitleaks reports a git failure as an ERR line and still exits 0.
-    if printf '%s\n' "$out" | grep -q ' ERR '; then
+    # A here-string, not a pipe: under pipefail a long $out kills printf once
+    # grep -q has its match, and the error would read as no error.
+    if grep -q ' ERR ' <<<"$out"; then
         printf '%s\n' "$out" >&2
         refuse "gitleaks reported an error while scanning $range."
     fi
@@ -164,10 +166,16 @@ if [ "$found" -ne 0 ]; then
 fi
 
 # Run whatever pre-push this repository's core.hooksPath displaced, so setting
-# it here does not silently drop git-lfs and the orphan-dir guard.
+# it here does not silently drop git-lfs and the orphan-dir guard. A machine-wide
+# folder that is configured but holds no runnable pre-push is a gate that went
+# missing, so it refuses; with none configured there may be nothing to run.
 next=$(git config --get --global core.hooksPath 2>/dev/null)
 # shellcheck disable=SC2088  # matching a literal leading "~/" from git config output, not shell tilde expansion
 case "$next" in '~/'*) next="$HOME/${next#\~/}" ;; esac
+if [ -n "$next" ] && ! { [ -f "$next/pre-push" ] && [ -x "$next/pre-push" ]; }; then
+    refuse "the machine-wide hook $next/pre-push is missing or not executable." \
+        "restore it, or unset the global core.hooksPath if this machine has no machine-wide hooks."
+fi
 [ -n "$next" ] || next="$(git rev-parse --git-common-dir)/hooks"
 if [ -x "$next/pre-push" ] && [ "$(cd "$next" 2>/dev/null && pwd -P)" != "$HOOK_DIR" ]; then
     "$next/pre-push" "$@" < "$STDIN_FILE" || exit $?
