@@ -250,6 +250,20 @@ chmod +x "$TMP/stub/gitleaks"
 PATH="$TMP/stub:$PATH" git push origin main >/dev/null 2>&1
 check "a scan that errors but exits 0 refuses" refuse $?
 
+# The same error with more output after it than a pipe holds: a reader that stops
+# at the match must not turn the error into "no error".
+cat > "$TMP/stub/gitleaks" <<'STUB'
+#!/bin/sh
+echo "1:00AM ERR failed to scan Git repository error=\"exit status 128\""
+awk 'BEGIN { for (i = 0; i < 20000; i++) print "1:00AM INF padding padding padding" }'
+echo "1:00AM INF 999 commits scanned."
+echo "1:00AM INF no leaks found"
+exit 0
+STUB
+chmod +x "$TMP/stub/gitleaks"
+PATH="$TMP/stub:$PATH" git push origin main >/dev/null 2>&1
+check "an error followed by a long output refuses" refuse $?
+
 cat > "$TMP/stub/gitleaks" <<'STUB'
 #!/bin/sh
 echo "11:00AM INF 0 commits scanned."
@@ -507,6 +521,27 @@ git push origin main >/dev/null 2>&1
 check "a refusal by the chained hook refuses the push" refuse $?
 [ -e "$TMP/x-args" ] && { printf '\033[31mFAIL\033[0m pre-push.local ran although the chained hook refused\n' >&2; failed=$((failed + 1)); }
 rm -f .git/hooks/pre-push
+
+# X5b. A machine-wide hooks folder that is configured but holds no runnable
+# pre-push is a gate that went missing, not one that was never there.
+printf '[core]\n\thooksPath = %s\n' "$TMP/x-machine" > "$TMP/x-global"
+mkdir "$TMP/x-machine"
+machine_push() { err=$(GIT_CONFIG_GLOBAL="$TMP/x-global" git push origin main 2>&1 >/dev/null); }
+missing_gate() { # description
+    rm -f "$TMP/x-args"
+    machine_push
+    check "$1" refuse $?
+    [ -e "$TMP/x-args" ] && { printf '\033[31mFAIL\033[0m %s: pre-push.local ran anyway\n' "$1" >&2; failed=$((failed + 1)); }
+    case "$err" in *"$TMP/x-machine/pre-push"*) ;; *) printf '\033[31mFAIL\033[0m %s: the missing hook is not named in: %s\n' "$1" "$err" >&2; failed=$((failed + 1)) ;; esac
+}
+missing_gate "a configured machine-wide folder with no pre-push refuses the push"
+printf '#!/bin/sh\nexit 0\n' > "$TMP/x-machine/pre-push"
+missing_gate "a machine-wide pre-push that is not executable refuses the push"
+chmod +x "$TMP/x-machine/pre-push"
+machine_push
+check "a runnable machine-wide pre-push lets the push land" pass $?
+echo "print('x5b')" > x5b.py
+git add x5b.py && git commit --quiet -m x5b
 
 # X6-X8. Refused, not run, when it is not code git tracks as an executable.
 refused_unrun() { # description message-fragment
