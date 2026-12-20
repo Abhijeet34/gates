@@ -262,6 +262,18 @@ STUB
 expect 'a scan that errors part-way through refuses despite a nonzero count' \
     1 'COULD NOT ESTABLISH' 'secrets found'
 
+# The same error with more output after it than a pipe holds: a reader that stops
+# at the match must not turn the error into "no error".
+stub_gitleaks <<'STUB'
+#!/bin/sh
+echo "11:00AM ERR [git] error: object file is empty"
+awk 'BEGIN { for (i = 0; i < 20000; i++) print "11:00AM INF padding padding padding" }'
+echo "11:00AM INF 3 commits scanned."
+echo "11:00AM INF no leaks found"
+exit 0
+STUB
+expect 'an error followed by a long output refuses' 1 'COULD NOT ESTABLISH' 'secrets found'
+
 stub_gitleaks <<'STUB'
 #!/bin/sh
 echo "11:00AM INF 0 commits scanned."
