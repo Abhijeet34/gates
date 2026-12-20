@@ -684,7 +684,7 @@ red = '''
 git init -q -b main tree && mkdir -p tree/.github/workflows
 printf 'on:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  a:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: echo a\n' > tree/.github/workflows/build.yml
 git -C tree add -A && git -C tree commit -qm base && git -C tree rev-parse HEAD > base
-sed -i 's/  pull_request:/  pull_request_target:/' tree/.github/workflows/build.yml
+sed -i.orig 's/  pull_request:/  pull_request_target:/' tree/.github/workflows/build.yml
 git -C tree commit -qam head && git -C tree rev-parse HEAD > head
 b=$(cat base) h=$(cat head)
 mkdir pages bin && printf '#!/bin/sh\nf="%s/pages/$(printf %%s "$3" | tr "/?=" "___")"\n[ -f "$f" ] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }\ncat "$f"\n' "$PWD" > bin/gh && chmod +x bin/gh
@@ -706,7 +706,7 @@ clean = '''
 git init -q -b main tree && mkdir -p tree/.github/workflows
 printf 'on:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  a:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: echo a\n' > tree/.github/workflows/build.yml
 git -C tree add -A && git -C tree commit -qm base && git -C tree rev-parse HEAD > base
-sed -i 's/echo a/echo b/' tree/.github/workflows/build.yml
+sed -i.orig 's/echo a/echo b/' tree/.github/workflows/build.yml
 git -C tree commit -qam head && git -C tree rev-parse HEAD > head
 b=$(cat base) h=$(cat head)
 mkdir pages bin && printf '#!/bin/sh\nf="%s/pages/$(printf %%s "$3" | tr "/?=" "___")"\n[ -f "$f" ] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }\ncat "$f"\n' "$PWD" > bin/gh && chmod +x bin/gh
