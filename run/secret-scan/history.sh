@@ -35,7 +35,9 @@ out=$(gitleaks git . --config .gitleaks.toml \
   --no-banner --no-color --redact --log-level info 2>&1) || rc=$?
 printf '%s\n' "$out"
 
-printf '%s\n' "$out" | grep -q ' ERR ' \
+# A here-string, not a pipe: under pipefail a long $out kills printf once
+# grep -q has its match, and the error would read as no error.
+grep -q ' ERR ' <<<"$out" \
   && fail "gitleaks reported an error while reading the repository."
 scanned=$(printf '%s\n' "$out" | sed -n 's/.*[^0-9]\([0-9][0-9]*\) commits scanned\..*/\1/p' | tail -1)
 case "${scanned:-}" in
