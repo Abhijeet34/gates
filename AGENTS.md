@@ -30,7 +30,7 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 - **Every gate has a `.ci/gate-registry.toml` row with executable `red` and `clean` inputs, a `run` and a `finding`, which `.ci/check.sh gates-proof` executes; its comment there owns the verdicts.**
   It also fails on an unregistered gate file or a test no suite runs.
   Adding a workflow, hook, `run/` file or `.ci` script means adding its row in the same commit; a git-lfs shim or an installer goes under `[[exempt]]` with a reason.
-- **`bin/gates.py bump` and `rollback` move a caller's `.github/gates.lock` (absent here); docs/reference/shared-workflows.md, "Bumping", owns the design and `bin/rollout.toml` the stages.**
+- **`bin/gates.py bump` and `rollback` move a caller's `.github/gates.lock` (absent here); docs/reference/shared-workflows.md, "Bumping", owns the design, and the file `GATES_ROLLOUT` names, kept in a private repository, the stages.**
   `createCommitOnBranch` keeps a modified file's mode but adds every new file `100644` (measured 2026-10-16), so a caller missing a synced hook is refused and needs one `sync.sh` push first.
   `.ci/test-bump.py` runs it against fixture callers through `.ci/fixtures/gh-stub.py`, which models that; change both together.
 - **The machine-wide pre-push starts its four gates together and prints each one's output whole; a new gate is a `start` line in `system-maintenance/git-hooks/pre-push` plus a `PAYLOAD` row in `install.sh`, in the order its comment gives.**

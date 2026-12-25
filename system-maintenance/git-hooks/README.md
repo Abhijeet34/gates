@@ -8,7 +8,7 @@ The seven hooks git runs from `~/.git-hooks`, tracked here so the machine can be
 
 `.githooks/pre-push` at the repository root is the canonical gitleaks gate, and `.ci/gitleaks/sync.sh` copies it to every sibling repository.
 It is armed by `git config core.hooksPath .githooks`, which is repository config and not a tracked file, so no commit can turn it on and **a fresh clone starts inert**.
-That was measured on 2026-08-17: a `--depth 1` clone of `Abhijeet34/papertrace` carries `.githooks/pre-push` in its tree and reports an empty `core.hooksPath`, so the gate is present and does nothing.
+That was measured on 2026-08-17: a `--depth 1` clone of a repository that ships its own hook carries `.githooks/pre-push` in its tree and reports an empty `core.hooksPath`, so the gate is present and does nothing.
 
 Machine-wide is the only level at which a clone is covered the moment it exists, because global config applies to every repository that has not overridden it - including every clone that does not exist yet.
 
@@ -368,7 +368,7 @@ Cost, measured 2026-09-17: 0.11s to derive the needles, 0.15s for an ordinary on
 ### Release artifacts
 
 The push gate reads no binary, and a compiled release carries what it was built from: a Rust panic location embeds the absolute path of every crate source, so an unremapped build holds the builder's home directory.
-Measured 2026-10-20 with `artifact-scan.py` over quoth's last local release build: 1131 `machine.home-path` hits in the app binary and 22 in the `whisper-server` sidecar.
+Measured 2026-10-20 with `artifact-scan.py` over one desktop app's last local release build: 1131 `machine.home-path` hits in the app binary and 22 in the `whisper-server` sidecar.
 
 `artifact-scan.py <file-or-directory>...` runs the same derived needles over every byte of each artifact, so there is one needle source and it cannot drift from the push gate.
 A directory is walked, which covers a `.app` bundle, and a symlink's target text is read too.
@@ -444,7 +444,7 @@ Branch commits may be unsigned, because a commit made with an App token is unsig
 A push to main is the one place where an unsigned commit is a violation rather than a fact about how the work was made.
 
 It asks only whether a `gpgsig` header is present, never whether it verifies.
-Presence is one `git cat-file --batch` over the pushed range, 60-70 ms for the 223-commit quoth history including interpreter start; verification is `git log --format=%G?`, which took 3,441 ms for the same range and needs an allowed-signers file.
+Presence is one `git cat-file --batch` over the pushed range, 60-70 ms for a 223-commit history including interpreter start; verification is `git log --format=%G?`, which took 3,441 ms for the same range and needs an allowed-signers file.
 GitHub's required-signatures rule on main is what verifies; this check is the earlier, local tripwire for a commit nobody signed.
 The header block ends at the first blank line, so a commit message that quotes a `gpgsig` line is still an unsigned commit.
 
@@ -468,7 +468,7 @@ The last row is what the byte comparison in the dispatcher avoids.
 When a repository routes git's hooks elsewhere, git did not invoke this file - the repository's own hook chained here - and if that hook is byte-identical to the deployed scanner, the scan has already run on this same ref list.
 The skip is inferred from `git config --local core.hooksPath` and a `cmp`, so a push cannot claim it: a repository can only skip the scan by having actually run it, and a drifted copy is scanned again by the canonical one.
 
-Measured 2026-10-16 on the 223-commit quoth history (median of three, a local bare destination, remote-tracking refs removed so the push is by URL as a delivery push is, `gh` stubbed to answer private so exposure warns instead of refusing):
+Measured 2026-10-16 on the same 223-commit history (median of three, a local bare destination, remote-tracking refs removed so the push is by URL as a delivery push is, `gh` stubbed to answer private so exposure warns instead of refusing):
 
 | Push | Serial dispatcher | Concurrent gates |
 |---|---|---|

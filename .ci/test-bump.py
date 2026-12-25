@@ -247,15 +247,24 @@ class Fixture:
             "refs/heads/gates-lock/",
         ).split()
 
-    def merge(self, name, days_ago, conclusion="success"):
-        """Squash-merge the caller's open bump pull request, as GitHub would."""
+    def merge(
+        self, name, days_ago, conclusion="success", head="success", advanced=False
+    ):
+        """Squash-merge the caller's open bump pull request, as GitHub would.
+
+        <conclusion> is the merge's own check run and <head> the pull request head's,
+        "none" for no run; <advanced> merges other files than the head holds."""
         repo = self.remotes / f"{name}.git"
         pr = next(
             p
             for p in self.pulls()
             if p["repo"] == f"{OWNER}/{name}" and p["state"] == "open"
         )
-        tree = git(repo, "rev-parse", f"{pr['head']}^{{tree}}")
+        pr["head_sha"] = git(repo, "rev-parse", pr["head"])
+        tree = git(repo, "rev-parse", f"{'main' if advanced else pr['head']}^{{tree}}")
+        if advanced:
+            lock = git(repo, "rev-parse", f"{pr['head']}:.github/gates.lock")
+            tree = self.with_lock(repo, tree, lock)
         merged = git(
             repo,
             "commit-tree",
@@ -268,14 +277,23 @@ class Fixture:
         )
         git(repo, "update-ref", "refs/heads/main", merged)
         git(repo, "update-ref", "-d", f"refs/heads/{pr['head']}")
-        pr["state"] = "closed"
+        pr["state"], pr["merge_commit_sha"] = "closed", merged
         (self.state / "pulls.json").write_text(
             json.dumps(
                 self.pulls()[: pr["number"] - 1] + [pr] + self.pulls()[pr["number"] :]
             )
         )
         (self.state / "checks" / merged).write_text(conclusion)
+        (self.state / "checks" / pr["head_sha"]).write_text(head)
         return merged
+
+    def with_lock(self, repo, tree, blob):
+        """<tree> with only its lock replaced, so it is not the tree the head was checked at."""
+        env = {**ENV, "GIT_INDEX_FILE": str(self.root / "merge-index")}
+        git(repo, "read-tree", tree, env=env)
+        cacheinfo = f"100644,{blob},.github/gates.lock"
+        git(repo, "update-index", "--add", "--cacheinfo", cacheinfo, env=env)
+        return git(repo, "write-tree", env=env)
 
     def push(self, name, rel, text):
         work = self.root / "push" / name
@@ -430,6 +448,23 @@ check(
 )
 check("the products wait on the fleet", "p1: waiting" in out, out)
 
+for name, c1, opens in (
+    ("whose CI ran on the pull request alone opens the fleet", {}, True),
+    ("no check ever ran on holds the fleet", {"head": "none"}, False),
+    ("whose pull request had a failed check holds it", {"head": "failure"}, False),
+    ("of other files than its checked head holds it", {"advanced": True}, False),
+):
+    alone = Fixture()
+    alone.gates("bump", "v2")
+    alone.merge("c1", 3, conclusion="none", **c1)
+    alone.merge("c2", 3)
+    rc, out = alone.gates("bump", "v2")
+    check(
+        f"a canary merge {name}",
+        rc == 0 and ("f1: opened" in out) == opens and ("NOT green" in out) != opens,
+        out,
+    )
+
 # --- refusals: each must be red before bin/gates.py writes anything --------------
 
 fork = Fixture()
@@ -552,6 +587,24 @@ check(
     and fix.pulls()[-1]["state"] == "closed",
     out,
 )
+
+for name, value, reason in (
+    ("no rollout file named", "", "GATES_ROLLOUT is not set"),
+    ("a rollout file that is absent", str(fix.root / "none.toml"), "cannot read"),
+):
+    before, env = len(fix.calls()), fix.env
+    fix.env = {**env, "GATES_ROLLOUT": value}
+    for args in (("bump", "v2"), ("rollback", "c1")):
+        rc, out = fix.gates(*args)
+        check(
+            f"{args[0]} refuses {name}, and calls nothing",
+            rc == 1
+            and f"gates: REFUSED: {reason}" in out
+            and "Traceback" not in out
+            and len(fix.calls()) == before,
+            out,
+        )
+    fix.env = env
 
 fresh = Fixture(callers=("c1",))
 git(

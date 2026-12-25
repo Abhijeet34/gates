@@ -17,7 +17,7 @@ A snapshot, a migration directory or a migration that is, or sits behind, a syml
 | Row | Found | So the row takes |
 | --- | --- | --- |
 | contract snapshots | `skills/<name>/SKILL.md` in `chrome-devtools-axi`, `gh-axi`, `quota-axi`, `tasks-axi` (all four retired 2026-12-13) and `pointback`, each named as the CLI contract. Four are generated from the CLI's help text and drift-checked in the caller's own tests (`build:skill -- --check`, `test/skill.test.ts`); `pointback`'s is hand-written and its `AGENTS.md` says to change it "with any command, flag or field it names". No JSON schema file and no exported API snapshot exists. | a `snapshot` and either `sources` (the hand-written case) or a `command` that prints it (the generated case) |
-| migrations | one directory of files: `halderworks-site` `migrations/NNNN_name.sql`, applied by `wrangler d1 migrations apply`. `quoth`'s `migrate.rs` moves folders between bundle identifiers and `quoth`'s and `papertrace`'s SQLite schemas are code, so they have no files to protect. | a `dir`, a `pattern` and an optional `dry_run` |
+| migrations | one directory of files: `migrations/NNNN_name.sql`, applied by `wrangler d1 migrations apply`. A caller whose schema or folder moves are code has no files to protect. | a `dir`, a `pattern` and an optional `dry_run` |
 | facts | no repository declares one. | a `fact` with its superseded statements |
 
 ```toml
@@ -51,7 +51,7 @@ Ordering a new file after the last landed one is a further rule this does not ma
 The dry run applies the directory's files in name order to a scratch database, so a new file that breaks against the landed schema is named with SQLite's message.
 `sqlite` is built in because D1 is SQLite, which also lets the row run with no tool installed; a shell command covers any other engine; `wrangler d1 migrations apply DB --local --persist-to "$SCRATCH"` would be the D1 form, and was not run here.
 A migration is repository code, so the built-in dry run denies `ATTACH`, which would let one write a file elsewhere on the machine.
-Measured on a clone of `halderworks-site` with the row declared: a valid `0002` passes, one that indexes a missing column is named ("no such column: nope"), and an edit of `0001_waitlist.sql` is named.
+Measured on a clone of a caller with the row declared: a valid second migration passes, one that indexes a missing column is named ("no such column: nope"), and an edit of the landed first one is named.
 
 **Facts.**
 A fact is declared by the change that supersedes it: the old statement moves into `was`, the new truth into `now`, and `decision` says where the decision is recorded.

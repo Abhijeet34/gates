@@ -29,5 +29,5 @@ Which path of this repository holds which gate, and the page that documents it.
 | `run/seats.py`, `run/seats-eval.py`, `corpus/seats/` | The review seats: two model seats that stand in for the owner's review of a safeguard path in the tier list's `verified` list, run by the verifier branch's `review` job, and their acceptance run on planted weakenings, plain and steered; see [The review seats](verifier.md#the-review-seats). |
 | `run/licence.py` | The licence row: dependency and vendored-file licences against a caller's `.github/licence-policy.toml`; see [The licence row](licence-row.md#the-licence-row). |
 | `run/budget-monitor.py` | The gate budget monitor: prints each budgeted step's weekly p50/p95, the alarm and the fix task text; see [The budget monitor](gate-runner.md#the-budget-monitor). |
-| `bin/gates.py`, `bin/rollout.toml` | `gates bump` and `gates rollback`, which move callers' locks; see [Bumping](shared-workflows.md#bumping). |
+| `bin/gates.py` | `gates bump` and `gates rollback`, which move callers' locks; see [Bumping](shared-workflows.md#bumping). |
 | `.ci/` | The contract test for each gate script, the gitleaks rule and allowlist suites, and `check.sh`, which runs all of them. |
