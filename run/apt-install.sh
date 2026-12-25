@@ -93,7 +93,8 @@ watched() {
     [ "$now" = "$last" ] || { last=$now; quiet=$SECONDS; }
     # -gt, not -ge: SECONDS counts whole seconds, so a difference of $stall can be
     # little more than $stall - 1 real seconds of quiet (gates#147, 2026-12-09).
-    if [ $((SECONDS - quiet)) -gt "$stall" ]; then
+    # Still running, asked again here: one that ended during the sleep has not stalled.
+    if [ $((SECONDS - quiet)) -gt "$stall" ] && [ -n "$(jobs -rp)" ]; then
       ${sudo[@]+"${sudo[@]}"} kill -TERM "$pid" 2>/dev/null || true
       wait "$pid" || true
       return 3
