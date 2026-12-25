@@ -143,6 +143,18 @@ UPDATE_SECS=1.9; export UPDATE_SECS; run "$workdir/etc1"; unset UPDATE_SECS
 [ "$rc" -eq 0 ] && ! grep -q 'apt-install:' "$workdir/out" \
   && pass "an update quiet for less than APT_STALL_SECS is not killed" || fail "a 1.9s quiet update was killed at a 2s stall bound (rc=$rc): $(cat "$workdir/out")"
 
+# An apt-get that finished while the watchdog slept or measured is not stalled: the third
+# du, the first one after the update starts, outlasts the bound (a slow runner, 2026-12-25).
+mkdir -p "$workdir/slowdu"
+real_du=$(command -v du)
+printf '#!/usr/bin/env bash\necho x >>"%s"\n[ "$(wc -l <"%s")" -ne 3 ] || sleep 3.2\nexec "%s" "$@"\n' \
+  "$workdir/du-calls" "$workdir/du-calls" "$real_du" >"$workdir/slowdu/du"
+chmod +x "$workdir/slowdu/du"
+UPDATE_SECS=0.3; export UPDATE_SECS; PATH="$workdir/slowdu:$PATH" run "$workdir/etc1"; unset UPDATE_SECS
+[ "$rc" -eq 0 ] && [ "$(wc -l <"$workdir/du-calls")" -ge 3 ] && [ "$(grep -cE '(^| )update$' "$workdir/log")" -eq 1 ] \
+  && ! grep -q 'apt-install:' "$workdir/out" \
+  && pass "an update that finished during a slow check is not called stalled" || fail "a finished update was called stalled (rc=$rc): $(cat "$workdir/out" "$workdir/log")"
+
 # 2026-11-19: every ubuntu.com host was slow but sending. A download that keeps
 # writing for twice the old bound and twice APT_STALL_SECS runs once, to completion.
 TRICKLE_SECS=4; export TRICKLE_SECS; run "$workdir/etc1"; unset TRICKLE_SECS
