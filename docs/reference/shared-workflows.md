@@ -71,12 +71,15 @@ That a caller's token granted only `contents: read` can read these check runs is
 ## Bumping
 
 ```bash
-bin/gates.py bump v2           # open each lock bump the rollout allows today
-bin/gates.py rollback quoth    # move one caller's lock back one step
+export GATES_ROLLOUT=~/rollout.toml  # the stages and their callers
+bin/gates.py bump v2                 # open each lock bump the rollout allows today
+bin/gates.py rollback my-app         # move one caller's lock back one step
 ```
 
-`bump` walks the stages in `bin/rollout.toml`, which is the only place a caller list or a hold period is written.
-A stage opens once every repository of the stage before it has the release merged on its default branch, with every check run on that merge commit passing, and that stage's `hold_days` have passed since the last of those merges: canaries on day 0, the fleet from day 2, products from day 7.
+`bump` walks the stages in the file `GATES_ROLLOUT` names, which is the only place a caller list or a hold period is written.
+That file is kept in a private repository, because this one is public and the list names private callers; with the variable unset or the file unreadable, both commands refuse before any call.
+A stage opens once every repository of the stage before it has the release merged on its default branch, with every check run on that merge commit and on the pull request head it merged passing, and that stage's `hold_days` have passed since the last of those merges: canaries on day 0, the fleet from day 2, products from day 7.
+The head's runs count only when it holds exactly the files that merged; without them a caller whose CI runs on pull requests alone, and so has no run on the merge, would hold its stage shut for good.
 It is safe to re-run: a caller already at or past the release is reported, an open bump pull request is left alone, and a stage still holding prints when it opens.
 
 For each caller it opens, it mints the builder App's token for that one repository (`app-token builder --repo <r>`), scoped to contents and pull requests write, checks read, never workflows, clones the default branch, and builds the bump commit locally in two steps.

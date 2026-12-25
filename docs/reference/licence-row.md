@@ -40,7 +40,7 @@ An id in two lists (in any case), an unknown key, a `[reviewed]` value that is n
 
 Both new readers need the caller's tree installed first: `pnpm install` for the package.json files, and `cargo fetch --locked` (or a `cargo vendor` directory source) for the crates, since `--offline` makes no network call.
 The tree configures neither cargo nor its toolchain, because cargo takes its configuration, and rustup its override, from the working directory, and a `rustc-wrapper` or `rustc` there names a program the row would run: the toolchain is the runner's own, and a vendored tree's `[source]` replacement belongs in the runner's `CARGO_HOME` configuration, not in the tree's `.cargo/config.toml`.
-A crate cargo cannot resolve offline, or a `Cargo.lock` behind its `Cargo.toml`, is `undecided (tool-error)`, because `--locked` refuses rather than rewriting the caller's lockfile; `--all-features` resolves the crates only an optional feature pulls in, without which 7 of quoth's 612 locked crates went unread (measured 2026-10-24).
+A crate cargo cannot resolve offline, or a `Cargo.lock` behind its `Cargo.toml`, is `undecided (tool-error)`, because `--locked` refuses rather than rewriting the caller's lockfile; `--all-features` resolves the crates only an optional feature pulls in, without which 7 of one caller's 612 locked crates went unread (measured 2026-10-24).
 `cargo deny` was rejected for this: its advisories half duplicates OSV and `cargo audit`, and only its licence half was new.
 
 Left out: recognising a licence from its text, which a header or a `[declared]` entry states instead; any registry lookup, which would make the row neither offline nor deterministic; and any lockfile but the four named above (`yarn.lock`, `bun.lock`, `poetry.lock` and `go.sum`, say), which the row skips without a word.
@@ -58,7 +58,7 @@ shadow_since = 2026-10-19
 ```
 
 Measured on the licence corpus (`corpus/licence/`, [The seeded corpus](review-rows.md#the-seeded-corpus)): the row refuses 6 of 6 seeded head trees (five refused licences, among them the `gpl-crate` and `gpl-pnpm` cases, and the copied file with no licence needing review) and passes 4 of 4 clean ones, where the model review caught 3 of the 4 seeded cases it was run on; the two newer cases have no recorded model run.
-On quoth's tree (2026-10-24) the row reads all 612 crates of `apps/desktop/src-tauri/Cargo.lock`: none refused, and 5 MPL-2.0 crates (`cssparser`, `cssparser-macros`, `dtoa-short`, `option-ext`, `selectors`) need a `[reviewed]` entry in quoth's policy under a proprietary-project policy.
+On that caller's tree (2026-10-24) the row reads all 612 crates of its `Cargo.lock`: none refused, and 5 MPL-2.0 crates (`cssparser`, `cssparser-macros`, `dtoa-short`, `option-ext`, `selectors`) need a `[reviewed]` entry in its policy under a proprietary-project policy.
 `.ci/test-licence.py` runs each rule with its control removed, folds the row above to `shadow` under `run/gate.py` and shows an unrelated change leaves it unselected, and runs the corpus check.
 The gates-proof rows are `licence-refused`, `licence-review` and `licence-vendored`.
 No workflow calls `run/licence.py` or `run/corpus.py`: a step is the maintainer's weekly batch.

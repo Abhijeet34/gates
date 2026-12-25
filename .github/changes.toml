@@ -10,7 +10,7 @@ sources = ["run/**", "bin/**"]
 [[contract]]
 id = "shared-workflows"
 snapshot = "docs/reference/shared-workflows.md"
-sources = [".github/workflows/shared-*.yml", "run/lock.sh", "bin/gates.py", "bin/rollout.toml"]
+sources = [".github/workflows/shared-*.yml", "run/lock.sh", "bin/gates.py"]
 
 [[contract]]
 id = "gate-runner"

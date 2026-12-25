@@ -194,6 +194,8 @@ def main(argv):
     if m2 := re.fullmatch(r"commits/([0-9a-f]{40})/check-runs", sub):
         f = state / "checks" / m2.group(1)
         conclusion = f.read_text().strip() if f.exists() else "success"
+        if conclusion == "none":
+            out({"total_count": 0, "check_runs": []})
         out(
             {
                 "total_count": 1,
@@ -207,6 +209,19 @@ def main(argv):
                 ],
             }
         )
+    if m2 := re.fullmatch(r"commits/([0-9a-f]{40})/pulls", sub):
+        out(
+            [
+                {k: p[k] for k in ("number", "state", "merge_commit_sha")}
+                | {"head": {"ref": p["head"], "sha": p["head_sha"]}}
+                for p in prs
+                if p["repo"] == f"{owner}/{name}"
+                and p.get("merge_commit_sha") == m2.group(1)
+            ]
+        )
+    if m2 := re.fullmatch(r"git/commits/([0-9a-f]{40})", sub):
+        tree = git(repo, "rev-parse", f"{m2.group(1)}^{{tree}}").decode().strip()
+        out({"sha": m2.group(1), "tree": {"sha": tree}})
     if m2 := re.fullmatch(r"commits/([0-9a-f]{40})", sub):
         f = state / "commits" / m2.group(1)
         out(json.loads(f.read_text()) if f.exists() else error("Not Found (HTTP 404)"))

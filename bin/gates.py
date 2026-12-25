@@ -8,7 +8,7 @@ Each pull request is one commit that GitHub makes itself, through
 createCommitOnBranch on the builder App's token, so it carries GitHub's verified
 signature. Before anything is written the commit is built in a local clone and
 judged by the run/lock.sh and verify.sh its own CI will run. docs/reference/shared-workflows.md,
-"Bumping", owns the design; bin/rollout.toml holds the stages.
+"Bumping", owns the design; GATES_ROLLOUT names the file that holds the stages.
 """
 
 import base64
@@ -24,9 +24,6 @@ from datetime import datetime
 from pathlib import Path
 
 LOCK = ".github/gates.lock"
-ROLLOUT = Path(
-    os.environ.get("GATES_ROLLOUT") or Path(__file__).with_name("rollout.toml")
-)
 # Check-run conclusions that are no verdict against the commit.
 PASSING = {"success", "neutral", "skipped"}
 # Reads the token from the environment, so it is never in a process's arguments.
@@ -175,10 +172,26 @@ class Caller:
         )
         return (out.split()[0], int(out.split()[1])) if out else None
 
-    def green(self, sha):
-        runs = self.api(
+    def check_runs(self, sha):
+        return self.api(
             f"repos/{self.full}/commits/{sha}/check-runs?filter=latest&per_page=100"
         )["check_runs"]
+
+    def green(self, sha):
+        """Whether every check on the merge passed, with those of the head it merged.
+
+        A caller whose CI runs on pull requests alone has no check run on the merge, so
+        the head's count too, but only when it holds exactly the files that merged."""
+        runs = self.check_runs(sha)
+        tree = self.git("rev-parse", f"{sha}^{{tree}}")
+        for pr in self.api(f"repos/{self.full}/commits/{sha}/pulls"):
+            head = pr["head"]["sha"]
+            if (
+                pr["merge_commit_sha"] == sha
+                and self.api(f"repos/{self.full}/git/commits/{head}")["tree"]["sha"]
+                == tree
+            ):
+                runs += self.check_runs(head)
         return bool(runs) and all(
             r["status"] == "completed" and r["conclusion"] in PASSING for r in runs
         )
@@ -415,12 +428,25 @@ def rollback(cfg, name):
     return 0
 
 
+def rollout():
+    """The callers and stages, from a file outside this public repository, which names no private one."""
+    path = os.environ.get("GATES_ROLLOUT")
+    if not path:
+        raise Refused(
+            "GATES_ROLLOUT is not set; point it at the rollout file, which names the callers and their stages"
+        )
+    try:
+        return tomllib.loads(Path(path).read_text())
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
+        raise Refused(f"cannot read the rollout file {path}: {e}") from None
+
+
 def main(argv):
     if len(argv) != 2 or argv[0] not in ("bump", "rollback"):
         print(__doc__.split("\n\n")[1], file=sys.stderr)
         return 2
-    cfg = tomllib.loads(ROLLOUT.read_text())
     try:
+        cfg = rollout()
         return (bump if argv[0] == "bump" else rollback)(cfg, argv[1])
     except Refused as e:
         print(f"gates: REFUSED: {e}", file=sys.stderr)
