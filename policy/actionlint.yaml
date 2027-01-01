@@ -1,2 +1,15 @@
 # The only actionlint configuration the workflow row reads. run/tool-gates.py names it
 # with -config-file, so .github/actionlint.yaml in the tree under review is never read.
+#
+# Both entries are gaps in the tables of actionlint 1.7.12, its latest release on 2027-01-02,
+# not defects in a workflow. Delete each one with the pin that closes it:
+#   job.workflow_repository, job.workflow_sha   https://github.com/rhysd/actionlint/issues/705
+#   the vulnerability-alerts token scope        https://github.com/rhysd/actionlint/issues/666
+# A pattern names the one property or scope, and the job context by its first field, so a
+# misspelling or another context is still refused. actionlint reports only the first error of
+# a value, so keep either property in a value of its own: a later error there goes unseen.
+paths:
+  .github/workflows/*.{yml,yaml}:
+    ignore:
+      - '^property "workflow_(repository|sha)" is not defined in object type \{check_run_id: '
+      - '^unknown permission scope "vulnerability-alerts"\. '

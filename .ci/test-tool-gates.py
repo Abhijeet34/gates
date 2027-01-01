@@ -765,6 +765,16 @@ OSV_IGNORE = '[[PackageOverrides]]\nname = "lodash"\necosystem = "npm"\nignore =
 ACTIONLINT_IGNORE = (
     'paths:\n  .github/workflows/*.yml:\n    ignore:\n      - "is not defined"\n'
 )
+# What policy/actionlint.yaml lets pass, and the near misses it must not.
+JOB_IDENTITY = WORKFLOW.replace(
+    "echo hi",
+    "echo ${{ job.workflow_sha }}\n      - run: echo ${{ job.workflow_repository }}",
+)
+ALERTS_SCOPE = WORKFLOW.replace(
+    "permissions: {}", "permissions:\n  vulnerability-alerts: read"
+)
+# actionlint applies a path's ignores only where it finds a git repository.
+GIT_HEAD = {".git/HEAD": "ref: refs/heads/main\n"}
 CARGO_LOCK = (
     '[[package]]\nname = "time"\nversion = "0.1.45"\n'
     'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
@@ -836,6 +846,52 @@ def real_cases(seen):
             {},
             1,
             'property "nope" is not defined',
+        ),
+        (
+            "actionlint passes the job identity properties",
+            "actionlint",
+            {wf: JOB_IDENTITY, **GIT_HEAD},
+            {},
+            0,
+            "no findings",
+        ),
+        (
+            "actionlint passes the vulnerability-alerts scope",
+            "actionlint",
+            {wf: ALERTS_SCOPE, **GIT_HEAD},
+            {},
+            0,
+            "no findings",
+        ),
+        (
+            "actionlint refuses a misspelt job identity property",
+            "actionlint",
+            {wf: JOB_IDENTITY.replace("workflow_sha", "workflow_shaa"), **GIT_HEAD},
+            {},
+            1,
+            'property "workflow_shaa" is not defined',
+        ),
+        (
+            "actionlint refuses a job identity property of another context",
+            "actionlint",
+            {
+                wf: JOB_IDENTITY.replace("job.workflow_sha", "runner.workflow_sha"),
+                **GIT_HEAD,
+            },
+            {},
+            1,
+            'property "workflow_sha" is not defined',
+        ),
+        (
+            "actionlint refuses another unknown scope",
+            "actionlint",
+            {
+                wf: ALERTS_SCOPE.replace("vulnerability-alerts", "vulnerability-alert"),
+                **GIT_HEAD,
+            },
+            {},
+            1,
+            'unknown permission scope "vulnerability-alert"',
         ),
         (
             "osv refuses lodash 4.17.15",
@@ -943,8 +999,7 @@ def real_cases(seen):
             {
                 wf: BAD_EXPRESSION,
                 ".github/actionlint.yaml": ACTIONLINT_IGNORE,
-                # actionlint reads a project's config only where it finds a git repository.
-                ".git/HEAD": "ref: refs/heads/main\n",
+                **GIT_HEAD,
             },
             {},
             1,

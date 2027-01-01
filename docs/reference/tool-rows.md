@@ -33,7 +33,7 @@ A change must not be able to silence the finding that gates it, so no row reads 
 zizmor runs with `--no-config --no-ignores`, which drops `zizmor.yml`, `.github/zizmor.yml` and inline `# zizmor: ignore` comments;
 osv-scanner and actionlint run with `--config` and `-config-file` naming `policy/osv-scanner.toml` and `policy/actionlint.yaml` of this repository, which stops `osv-scanner.toml` (at the root or beside a lockfile) and `.github/actionlint.yaml` from being read;
 osv-scanner also runs with `--no-ignore`, so a `.gitignore` that names a lockfile or its folder does not hide it from the scan.
-Both files hold a comment and no ignore.
+`policy/osv-scanner.toml` holds no ignore; `policy/actionlint.yaml` holds the two its comments justify.
 An ignore, when one is justified, is an entry in one of them with a reason, and adding one is a class-2 decision, which the owner's approval at the head carries because `.github/owner-verify.toml` lists `policy/` under `maintainer`.
 The one relaxation zizmor honours is a `moving-ref` record of `policy/relaxations.toml` (see [The weakening guard](merge-safeguards.md#the-weakening-guard)): the row reads zizmor's `json-v1` output and drops an `unpinned-uses` finding only when a record covers that `uses:` value for `GITHUB_REPOSITORY`, read from `$GATES_DIR` as `run/weakening.py` reads it.
 The verdict prints `tool-gates: unpinned-uses at .github/workflows/ci.yml:5 matches recorded policy first-party-shared-at-main` for each one dropped, and every other finding keeps the row red.
@@ -103,7 +103,7 @@ The row runs `--offline`, so zizmor's audits that need the GitHub API (known-vul
 **Findings on this repository** (shadow rows are allowed to be red):
 
 - `zizmor` exits 13 with 11 `artipacked` findings: each `actions/checkout` step lacks `persist-credentials: false`.
-- `actionlint` exits 1 with 26 findings, all of two kinds the workflows depend on and 1.7.12 does not know: `job.workflow_repository` and `job.workflow_sha` (24), and the `vulnerability-alerts` token scope (2). They are false positives against the tool's tables, not defects in the workflows.
+- `actionlint` passes. `policy/actionlint.yaml` ignores the two kinds of finding that 1.7.12 raises on valid workflows here, `job.workflow_repository` and `job.workflow_sha`, and the `vulnerability-alerts` token scope; its comments name the upstream issue that retires each.
 
 **The rows**, in a caller's `.github/gates.toml`, in shadow until the promotion rule in `run/gate.py` lets them block.
 The advisory row's `database` probe prints the day and each database file's size and mtime, so a verdict is reused only within a day and only against the database it was judged on.
