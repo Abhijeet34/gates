@@ -9,7 +9,8 @@ zizmor      zizmor, offline, over .github/workflows (default persona), with no
             $GATES_DIR/policy/relaxations.toml covers that ref for
             $GITHUB_REPOSITORY, as run/weakening.py matches it.
 actionlint  actionlint over the same files, with shellcheck and pyflakes switched
-            off so the verdict does not depend on what else the machine has.
+            off so the verdict does not depend on what else the machine has. Two
+            valid features its tables lack pass: JOB_IDENTITY and ALERTS_SCOPE.
 osv         OSV-Scanner over the tree against a local database, no network.
             An npm lockfile entry (under node_modules/, or in a v1 dependencies
             map) with a version, no resolved URL and no link is refused as
@@ -66,6 +67,18 @@ WORKFLOWS = ".github/workflows"
 POLICY = Path(__file__).resolve().parent.parent / "policy"
 # zizmor exits 10 to 14 by the highest severity it found; 1 and 2 are its own errors.
 ZIZMOR_FINDINGS = range(10, 15)
+# Two valid features the tables of actionlint 1.7.12 lack; delete each with the pin that adds it.
+# The properties are strings of the job context, as job.status is, so reading them as that one
+# keeps every other check of the value: https://github.com/rhysd/actionlint/issues/705
+JOB_IDENTITY = re.compile(r"(?<![\w.-])job\.workflow_(?:sha|repository)(?![\w-])")
+# GitHub documents `read` and `none` for this scope, and actionlint reads the level of no scope
+# it does not know: https://github.com/rhysd/actionlint/issues/666
+ALERTS_REFUSED = re.compile(
+    r'.+?:(\d+):(\d+): unknown permission scope "vulnerability-alerts"\. '
+)
+ALERTS_SCOPE = re.compile(
+    r"""(["']?)vulnerability-alerts\1\s*:\s+(["']?)(?:read|none)\2\s*(?:[,}]|\s#|$)"""
+)
 NPM_LOCKS = ("package-lock.json", "npm-shrinkwrap.json")
 OSV_FINDINGS, OSV_NO_PACKAGES, OSV_ERROR = 1, 128, 127
 # The names osv-scanner 2.7.0 reads as package source by default (presets lockfile, sbom and
@@ -136,12 +149,12 @@ def tool(name):
     return path
 
 
-def run(argv, root):
+def run(argv, root, text=""):
     try:
         proc = subprocess.run(
             argv,
             cwd=root,
-            stdin=subprocess.DEVNULL,
+            input=text,
             capture_output=True,
             text=True,
             timeout=TIMEOUT,
@@ -165,25 +178,6 @@ def workflow_files(root):
         for p in folder.glob("*")
         if p.suffix in (".yml", ".yaml") and p.is_file()
     )
-
-
-def lint_workflows(name, argv, found_rc, root):
-    exe = tool(name)
-    files = workflow_files(root)
-    if not files:
-        print(f"tool-gates: no workflow files under {WORKFLOWS}, nothing to check")
-        return 0
-    rc, out = run([exe, *argv(files)], root)
-    if rc == 0:
-        print(
-            f"tool-gates: {name} {PINS[name]}: {len(files)} workflow file(s), no findings"
-        )
-        return 0
-    if rc in found_rc:
-        print(out.rstrip())
-        print(f"tool-gates: {name} refused the workflows (exit {rc})")
-        return 1
-    raise broke(name, rc, out)
 
 
 def zizmor(root):
@@ -274,20 +268,66 @@ def zizmor(root):
     return 0
 
 
+def read_as_1_7_12(text):
+    """`text` with the job properties 1.7.12 lacks read as one it knows, columns unmoved."""
+    return JOB_IDENTITY.sub(lambda m: "job.status".ljust(len(m.group())), text)
+
+
+def valid_alerts_scope(line, lines):
+    """Whether an actionlint output line refuses only a scope GitHub documents, at its level."""
+    found = ALERTS_REFUSED.match(line)
+    if not found:
+        return False
+    row, col = int(found[1]) - 1, int(found[2]) - 1
+    return row < len(lines) and bool(ALERTS_SCOPE.match(lines[row], col))
+
+
 def actionlint(root):
-    return lint_workflows(
-        "actionlint",
-        lambda files: [
-            "-shellcheck=",
-            "-pyflakes=",
-            "-no-color",
-            "-config-file",
-            str(POLICY / "actionlint.yaml"),
-            *files,
-        ],
-        (1,),
-        root,
+    exe = tool("actionlint")
+    files = workflow_files(root)
+    if not files:
+        print(f"tool-gates: no workflow files under {WORKFLOWS}, nothing to check")
+        return 0
+    refused = False
+    for name in files:
+        try:
+            text = (Path(root) / name).read_bytes().decode()
+        except (OSError, UnicodeDecodeError) as e:
+            raise Refused("tool-error", f"{name} could not be read: {e}") from e
+        rc, out = run(
+            [
+                exe,
+                "-shellcheck=",
+                "-pyflakes=",
+                "-no-color",
+                "-oneline",
+                "-config-file",
+                str(POLICY / "actionlint.yaml"),
+                "-stdin-filename",
+                name,
+                "-",
+            ],
+            root,
+            read_as_1_7_12(text),
+        )
+        if rc == 0:
+            continue
+        if rc != 1:
+            raise broke("actionlint", rc, out)
+        lines = out.splitlines()
+        source = text.split("\n")
+        kept = [line for line in lines if not valid_alerts_scope(line, source)]
+        # An exit 1 that lists nothing is still a finding.
+        if kept or not lines:
+            print("\n".join(kept))
+            refused = True
+    if refused:
+        print("tool-gates: actionlint refused the workflows (exit 1)")
+        return 1
+    print(
+        f"tool-gates: actionlint {PINS['actionlint']}: {len(files)} workflow file(s), no findings"
     )
+    return 0
 
 
 def database_files():

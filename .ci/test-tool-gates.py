@@ -765,7 +765,7 @@ OSV_IGNORE = '[[PackageOverrides]]\nname = "lodash"\necosystem = "npm"\nignore =
 ACTIONLINT_IGNORE = (
     'paths:\n  .github/workflows/*.yml:\n    ignore:\n      - "is not defined"\n'
 )
-# What policy/actionlint.yaml lets pass, and the near misses it must not.
+# The valid features run/tool-gates.py lets pass, and the near misses it must not.
 JOB_IDENTITY = WORKFLOW.replace(
     "echo hi",
     "echo ${{ job.workflow_sha }}\n      - run: echo ${{ job.workflow_repository }}",
@@ -773,7 +773,7 @@ JOB_IDENTITY = WORKFLOW.replace(
 ALERTS_SCOPE = WORKFLOW.replace(
     "permissions: {}", "permissions:\n  vulnerability-alerts: read"
 )
-# actionlint applies a path's ignores only where it finds a git repository.
+# actionlint reads a project's config only where it finds a git repository.
 GIT_HEAD = {".git/HEAD": "ref: refs/heads/main\n"}
 CARGO_LOCK = (
     '[[package]]\nname = "time"\nversion = "0.1.45"\n'
@@ -892,6 +892,70 @@ def real_cases(seen):
             {},
             1,
             'unknown permission scope "vulnerability-alert"',
+        ),
+        (
+            "actionlint refuses a second mistake in a value with a job identity property",
+            "actionlint",
+            {
+                wf: JOB_IDENTITY.replace(
+                    "workflow_sha }}", "workflow_sha }} ${{ github.nope }}"
+                ),
+                **GIT_HEAD,
+            },
+            {},
+            1,
+            'ci.yml:7:47: property "nope" is not defined',
+        ),
+        (
+            "actionlint refuses a job identity property where the job context is not allowed",
+            "actionlint",
+            {
+                wf: WORKFLOW.replace(
+                    "    runs-on", "    name: ${{ job.workflow_sha }}\n    runs-on"
+                ),
+                **GIT_HEAD,
+            },
+            {},
+            1,
+            'context "job" is not allowed here',
+        ),
+        (
+            "actionlint passes the vulnerability-alerts scope at none",
+            "actionlint",
+            {
+                wf: ALERTS_SCOPE.replace("alerts: read", "alerts: 'none' # why"),
+                **GIT_HEAD,
+            },
+            {},
+            0,
+            "no findings",
+        ),
+        (
+            "actionlint refuses the vulnerability-alerts scope at write",
+            "actionlint",
+            {wf: ALERTS_SCOPE.replace("alerts: read", "alerts: write"), **GIT_HEAD},
+            {},
+            1,
+            'unknown permission scope "vulnerability-alerts"',
+        ),
+        (
+            "actionlint refuses the vulnerability-alerts scope at reads",
+            "actionlint",
+            {wf: ALERTS_SCOPE.replace("alerts: read", "alerts: reads"), **GIT_HEAD},
+            {},
+            1,
+            'unknown permission scope "vulnerability-alerts"',
+        ),
+        (
+            "actionlint refuses a second unknown scope beside vulnerability-alerts",
+            "actionlint",
+            {
+                wf: ALERTS_SCOPE.replace("alerts: read", "alerts: read\n  nope: read"),
+                **GIT_HEAD,
+            },
+            {},
+            1,
+            'unknown permission scope "nope"',
         ),
         (
             "osv refuses lodash 4.17.15",
